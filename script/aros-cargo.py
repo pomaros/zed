@@ -122,6 +122,13 @@ def main():
         lines.append("[patch." + json.dumps(source) + "]")
         entries(patches)
     lines += ["", "[env]", "AROS_SDK = " + json.dumps(str(sdk)),
+              # Zed for AROS does not come from zed.dev, which has no AROS
+              # release to offer: like the distribution packages, it is built
+              # with ZED_UPDATE_EXPLANATION, which turns off update polling
+              # and answers "Check for Updates" with this text.
+              "ZED_UPDATE_EXPLANATION = " + json.dumps(
+                  "Zed for AROS is not distributed by zed.dev and does not update itself. "
+                  "Update it from the AROS distribution that provided it."),
               "CC_aarch64_unknown_aros = " + json.dumps(str(tools / "bin/clang")),
               "AR_aarch64_unknown_aros = " + json.dumps(str(tools / "bin/llvm-ar")),
               # OPENSSL_NO_SOCK: aws-lc leaves out its BIO socket layer, which
