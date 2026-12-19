@@ -3,8 +3,9 @@
 This branch builds Zed as a native AROS program for AArch64: PomAROS VM and
 native AROS systems on that architecture. It uses the official Rust compiler
 with the AROS target and standard library of
-[pomaros/rust-aros](https://github.com/pomaros/rust-aros), and the AROS GPUI
-backend of [pomaros/gpui-aros](https://github.com/pomaros/gpui-aros).
+[pomaros/rust-aros](https://github.com/pomaros/rust-aros), and GPUI with its
+AROS backend from the `aros` branch of
+[pomaros/gpui](https://github.com/pomaros/gpui).
 
 ## Building
 
@@ -31,14 +32,13 @@ patched crates in the AROS lockfile, [`Cargo.lock`](Cargo.lock) in this
 directory, and runs the SDK's Cargo. The root `Cargo.lock` serves the other
 platforms and is not touched.
 
-The backend in `crates/gpui_aros` is a copy of a gpui-aros revision, recorded
-in `crates/gpui_aros/UPSTREAM`. Change it in gpui-aros, then update the copy:
-
-```sh
-script/sync-gpui-aros /path/to/gpui-aros-checkout
-```
-
-The script refuses to overwrite local edits.
+Zed takes GPUI from the GPUI repository at a pinned revision. The AROS build
+replaces it with the same revision plus the AROS commits, among them the
+backend `crates/gpui_aros`: branch `aros` of pomaros/gpui, pinned by commit in
+`aros-patches.toml`. wgpu is replaced the same way by branch `aros-31` of
+[pomaros/wgpu](https://github.com/pomaros/wgpu). To change the backend, commit
+in the fork, push, and move the revision in `aros-patches.toml`. When Zed
+moves its GPUI revision, rebase the fork's branch onto it first.
 
 ## Running
 

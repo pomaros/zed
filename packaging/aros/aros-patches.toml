@@ -34,7 +34,7 @@ backtrace = { path = "backtrace-0.3.76" }
 # The native system services: rustix and errno on the AROS C library, mio's
 # readiness on the native poll, tempfile without unlink-while-open (an open
 # AROS file cannot be deleted).
-rustix = { path = "rustix-1.1.4" }
+rustix = { path = "rustix-1.1.6" }
 errno = { path = "errno-0.3.14" }
 mio = { path = "mio-1.2.1" }
 tempfile = { path = "tempfile-3.27.0" }
@@ -45,22 +45,57 @@ socket2 = { path = "socket2-0.6.5" }
 stacker = { path = "stacker-0.1.25" }
 # tokio reports Unix-domain peer credentials as unsupported (the AROS stack
 # has no Unix-domain sockets) instead of inventing root's.
-tokio = { path = "tokio-1.52.1" }
+tokio = { path = "tokio-1.54.1" }
 # aws-lc takes the CPU features from getauxval() as on Linux.
-aws-lc-sys = { path = "aws-lc-sys-0.45.0" }
+aws-lc-sys = { path = "aws-lc-sys-0.47.0" }
 # ring builds its ELF AArch64 assembly and draws randomness through getrandom.
 ring = { path = "ring-0.17.14" }
 # url maps DOS paths to file URLs and back, volume included:
 # "RAM:dir/f.rs" is "file:///RAM%3Adir/f.rs".
-url = { path = "url-2.5.7" }
+url = { path = "url-2.5.9" }
 # SQLite: DOS absolute names ("HOME:Data/x") are full paths as given.
 libsqlite3-sys = { path = "libsqlite3-sys-0.30.1" }
+# wgpu with native EGL entry stubs and Intuition presentation, no Unix loader:
+# branch `aros-31` of the fork, the release Zed resolves plus the AROS commits.
+wgpu = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }
+wgpu-core = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }
+wgpu-hal = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }
+wgpu-types = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }
+naga = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }
+naga-types = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }
+wgpu-naga-bridge = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }
+wgpu-sync = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }
+wgpu-core-deps-apple = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }
+wgpu-core-deps-emscripten = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }
+wgpu-core-deps-linux-android-bsd = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }
+wgpu-core-deps-wasm = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }
+wgpu-core-deps-windows = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }
 
 [patch."https://github.com/zed-industries/alacritty"]
 # The terminal library at Zed's revision, standalone, with child process ids
 # converted to pid_t (a task pointer on AROS) rather than to i32.
 alacritty_terminal = { path = "alacritty_terminal-4c129667ce56" }
 
-[patch."https://github.com/gfx-rs/wgpu"]
-# Native EGL entry stubs and Intuition presentation; no Unix loader.
-wgpu = { git = "https://github.com/pomaros/wgpu", rev = "3fd1a28c8524c5f288a9e8e51378f954a36735e9" }
+[patch."https://github.com/zed-industries/gpui"]
+# GPUI at Zed's revision with the AROS platform backend (crates/gpui_aros):
+# branch `aros` of the fork. Every crate Zed takes from the GPUI repository is
+# listed, so that none is built twice.
+bench_metrics = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+gpui = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+gpui_apple = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+gpui_d3d11 = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+gpui_ios = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+gpui_linux = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+gpui_macos = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+gpui_macros = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+gpui_platform = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+gpui_shared_string = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+gpui_util = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+gpui_web = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+gpui_wgpu = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+gpui_windows = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+http_client = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+refineable = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+scheduler = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+sum_tree = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
+derive_refineable = { git = "https://github.com/pomaros/gpui", rev = "eb59751c26c574fe2d0daa696e79a2ca823345c5" }
