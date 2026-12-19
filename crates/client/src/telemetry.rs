@@ -130,6 +130,10 @@ pub fn os_name(cx: &App) -> String {
     {
         "Windows".to_string()
     }
+    #[cfg(target_os = "aros")]
+    {
+        "AROS".to_string()
+    }
 }
 
 /// Returns the OS name, guessing the display server from the environment.
