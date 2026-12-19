@@ -59,8 +59,8 @@ impl RustLspAdapter {
     const ARCH_SERVER_NAME: &str = "unknown-linux";
 }
 
-// AROS reaches language servers only through an explicit remote endpoint, so
-// no release is downloaded; the constants still have to exist to compile.
+// No release of this server is built for AROS, so the download finds no
+// asset; a server installed on the system is found on the PATH instead.
 #[cfg(target_os = "aros")]
 impl RustLspAdapter {
     const GITHUB_ASSET_KIND: AssetKind = AssetKind::Gz;

@@ -336,8 +336,8 @@ impl TyLspAdapter {
     const ARCH_SERVER_NAME: &str = "unknown-linux-gnu";
 }
 
-// AROS reaches language servers only through an explicit remote endpoint, so
-// no release is downloaded; the constants still have to exist to compile.
+// No release of this server is built for AROS, so the download finds no
+// asset; a server installed on the system is found on the PATH instead.
 #[cfg(target_os = "aros")]
 impl TyLspAdapter {
     const GITHUB_ASSET_KIND: AssetKind = AssetKind::TarGz;
@@ -2476,8 +2476,8 @@ impl RuffLspAdapter {
     const ARCH_SERVER_NAME: &str = "unknown-linux-gnu";
 }
 
-// AROS reaches language servers only through an explicit remote endpoint, so
-// no release is downloaded; the constants still have to exist to compile.
+// No release of this server is built for AROS, so the download finds no
+// asset; a server installed on the system is found on the PATH instead.
 #[cfg(target_os = "aros")]
 impl RuffLspAdapter {
     const GITHUB_ASSET_KIND: AssetKind = AssetKind::TarGz;
@@ -2778,8 +2778,8 @@ impl PyreflyLspAdapter {
     const ARCH_SERVER_NAME: &str = "windows";
 }
 
-// AROS reaches language servers only through an explicit remote endpoint, so
-// no release is downloaded; the constants still have to exist to compile.
+// No release of this server is built for AROS, so the download finds no
+// asset; a server installed on the system is found on the PATH instead.
 #[cfg(target_os = "aros")]
 impl PyreflyLspAdapter {
     const GITHUB_ASSET_KIND: AssetKind = AssetKind::TarGz;
