@@ -42,7 +42,6 @@ use gpui::{
     WindowHandle, block_on,
 };
 
-#[cfg(not(target_os = "aros"))]
 use gpui_tokio::Tokio;
 use language::LanguageRegistry;
 use onboarding::{FIRST_OPEN, show_onboarding_view};
@@ -50,7 +49,6 @@ use project_panel::ProjectPanel;
 #[cfg(not(target_os = "aros"))]
 use prompt_store::PromptBuilder;
 use remote::RemoteConnectionOptions;
-#[cfg(not(target_os = "aros"))]
 use reqwest_client::ReqwestClient;
 
 use assets::Assets;
@@ -555,23 +553,13 @@ fn main() {
             std::env::consts::ARCH
         );
         let proxy_url = ProxySettings::get_global(cx).proxy_url();
-        // Keep network-dependent services unavailable until the native socket,
-        // timer and TLS integration is qualified together on the target.
-        #[cfg(target_os = "aros")]
-        {
-            let _ = (&proxy_url, &user_agent);
-            cx.set_http_client(Arc::new(http_client::BlockedHttpClient::new()));
-        }
-        #[cfg(not(target_os = "aros"))]
-        {
-            let http = {
-                let _guard = Tokio::handle(cx).enter();
+        let http = {
+            let _guard = Tokio::handle(cx).enter();
 
-                ReqwestClient::proxy_and_user_agent(proxy_url, &user_agent)
-                    .expect("could not start HTTP client")
-            };
-            cx.set_http_client(Arc::new(http));
-        }
+            ReqwestClient::proxy_and_user_agent(proxy_url, &user_agent)
+                .expect("could not start HTTP client")
+        };
+        cx.set_http_client(Arc::new(http));
 
         <dyn Fs>::set_global(fs.clone(), cx);
 
