@@ -44,6 +44,7 @@ PINS = {
     "url": ["2.5.9"],
     "aws-lc-sys": ["0.47.0"],
     "openssl-probe": ["0.2.1"],
+    "async-process": ["2.5.0"],
 }
 
 

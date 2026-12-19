@@ -460,7 +460,9 @@ pub fn set_pre_exec_to_start_new_session(
 ) -> &mut std::process::Command {
     // safety: code in pre_exec should be signal safe.
     // https://man7.org/linux/man-pages/man7/signal-safety.7.html
-    #[cfg(unix)]
+    // AROS has no sessions and no controlling terminal to take over, and its
+    // processes start through posix_spawn(), which runs no closure.
+    #[cfg(all(unix, not(target_os = "aros")))]
     unsafe {
         use std::os::unix::process::CommandExt;
         command.pre_exec(|| {

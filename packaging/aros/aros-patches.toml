@@ -56,6 +56,10 @@ url = { path = "url-2.5.9" }
 # openssl-probe names the system certificate bundle, the one curl and OpenSSL
 # use on AROS: "ENV:SYS/Certificates/ca-bundle.crt".
 openssl-probe = { path = "openssl-probe-0.2.1" }
+# async-process at the revision the workspace patches crates.io with, with
+# the pidfd reaper on AROS: a posix_spawn() child has a pidfd that poll()
+# reports readable at exit; AROS has no SIGCHLD.
+async-process = { path = "async-process-0b6d6713570a" }
 # SQLite: DOS absolute names ("HOME:Data/x") are full paths as given.
 libsqlite3-sys = { path = "libsqlite3-sys-0.30.1" }
 # wgpu with native EGL entry stubs and Intuition presentation, no Unix loader:
