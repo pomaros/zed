@@ -208,15 +208,15 @@ static STARTUP_TIME: OnceLock<Instant> = OnceLock::new();
 
 #[cfg(target_os = "aros")]
 unsafe extern "C" {
-    fn zed_aros_relaunch_if_small_stack() -> i32;
+    fn zed_aros_check_stack() -> i32;
     fn zed_aros_prepare_process();
 }
 
 fn main() {
     #[cfg(target_os = "aros")]
     unsafe {
-        let result = zed_aros_relaunch_if_small_stack();
-        if result >= 0 {
+        let result = zed_aros_check_stack();
+        if result != 0 {
             std::process::exit(result);
         }
         zed_aros_prepare_process();

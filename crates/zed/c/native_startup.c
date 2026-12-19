@@ -8,13 +8,10 @@
  * Stack: GPUI's dispatch and layout recursion needs megabytes of stack; a
  * shell hands a command tens of kilobytes, and in AROS's single address
  * space an overflow corrupts neighbouring tasks (emul-handler and
- * graphics.library faults that point nowhere near Zed). Launch scripts
- * set `Stack 16000000`, but that is not trusted: when the current stack is
- * small, the command re-runs its own segment list through RunCommand() on a
- * DOS-allocated 16 MB stack before any deep code runs. The C start-up runs
- * again in the same process and the re-entered main() sees the big stack.
- * CLI-only by construction (cli_Module is this seglist while it runs);
- * Workbench sizes the stack from the icon's Stack tooltype.
+ * graphics.library faults that point nowhere near Zed). `__stack` asks the
+ * C start-up (compiler/startup/startup.c) for 16 MB: it allocates that stack
+ * and switches to it before any initialiser runs, from a shell and from
+ * Workbench alike. zed_aros_check_stack() only verifies the result.
  *
  * Requesters: a file manager probes paths and volumes as routine business
  * (and embedded code, sqlite's VFS path walk, probes names like "/System:");
@@ -29,37 +26,21 @@
 #include <exec/tasks.h>
 
 #define ZED_STACK_MIN (8ul << 20)
-#define ZED_STACK_RUN (16ul << 20)
 
-static unsigned long current_stack_size(void)
+/* Read by the C start-up. */
+ULONG __stack = 16ul << 20;
+
+/* Returns 0 when the stack is large enough, otherwise the return code the
+ * process must exit with. */
+int zed_aros_check_stack(void)
 {
     struct Task *me = FindTask(NULL);
-    return (unsigned long)((char *)me->tc_SPUpper - (char *)me->tc_SPLower);
-}
 
-/* Returns -1 when the stack is large enough and the program should go on;
- * otherwise the return code of the re-entered run (or 20 when no CLI can
- * relaunch), which the caller returns as the process's result. */
-int zed_aros_relaunch_if_small_stack(void)
-{
-    struct CommandLineInterface *cli;
-    CONST_STRPTR args;
-    LONG len = 0;
-
-    if (current_stack_size() >= ZED_STACK_MIN)
-        return -1;
-    cli = Cli();
-    if (!cli || !cli->cli_Module) {
-        PutStr("Zed: stack too small and no CLI to relaunch from; "
-               "run from a shell or set a Stack tooltype\n");
-        return 20;
-    }
-    args = GetArgStr();
-    if (args)
-        while (args[len])
-            len++;
-    return (int)RunCommand(cli->cli_Module, ZED_STACK_RUN,
-                           (STRPTR)(len ? args : (CONST_STRPTR)"\n"), len ? len : 1);
+    if ((unsigned long)((char *)me->tc_SPUpper - (char *)me->tc_SPLower) >= ZED_STACK_MIN)
+        return 0;
+    PutStr("Zed: the system did not provide the 16 MB stack it asked for; "
+           "run it after `Stack 16777216`\n");
+    return 20;
 }
 
 void zed_aros_prepare_process(void)

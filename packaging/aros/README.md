@@ -42,8 +42,8 @@ The script refuses to overwrite local edits.
 
 ## Running
 
-Zed needs a large stack and re-runs itself with a 16 MB one when started with
-less. It writes its log to the log file, not to the console it was started
+Zed needs a large stack and asks the C start-up for a 16 MB one, from a shell
+and from Workbench alike. It writes its log to the log file, not to the console it was started
 from. Paths are AROS paths (`Work:projects/zed`), and `file://` URLs carry them
 as `file:///Work%3Aprojects/zed`.
 
