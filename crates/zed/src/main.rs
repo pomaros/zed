@@ -15,7 +15,6 @@ const _: () = assert!(
      Forks: update APP_NAME in crates/paths/src/paths.rs when renaming the binary.",
 );
 
-#[cfg(not(target_os = "aros"))]
 use agent_ui::AgentPanel;
 use anyhow::{Context as _, Result};
 use clap::Parser;
@@ -33,8 +32,11 @@ use fs::{Fs, RealFs};
 use futures::{
     FutureExt, StreamExt,
     channel::{mpsc, oneshot},
-    future::{self, FusedFuture},
+    future::FusedFuture,
 };
+// Used by the channel notes only, which collab_ui provides (not built on AROS).
+#[cfg(not(target_os = "aros"))]
+use futures::future;
 use git::GitHostingProviderRegistry;
 use git_ui::clone::clone_and_open;
 use gpui::{
@@ -46,7 +48,6 @@ use gpui_tokio::Tokio;
 use language::LanguageRegistry;
 use onboarding::{FIRST_OPEN, show_onboarding_view};
 use project_panel::ProjectPanel;
-#[cfg(not(target_os = "aros"))]
 use prompt_store::PromptBuilder;
 use remote::RemoteConnectionOptions;
 use reqwest_client::ReqwestClient;
@@ -79,9 +80,11 @@ use uuid::Uuid;
 use workspace::{
     AppState, MultiWorkspace, PathList, SerializedWorkspaceLocation, SessionWorkspace, Toast,
     WorkspaceSettings, WorkspaceStore,
-    notifications::{NotificationId, NotifyResultExt},
+    notifications::NotificationId,
     restore_multiworkspace,
 };
+#[cfg(not(target_os = "aros"))]
+use workspace::notifications::NotifyResultExt;
 use zed::{
     OpenListener, OpenRequest, RawOpenRequest, app_menus, build_window_options,
     derive_paths_with_position, edit_prediction_registry, handle_cli_connection,
@@ -652,7 +655,6 @@ fn main() {
         })
         .detach();
 
-        #[cfg(not(target_os = "aros"))]
         let is_new_install = matches!(&installation_id, Some(IdType::New(_)));
 
         // We should rename these in the future to `first app open`, `first app open for release channel`, and `app open`
@@ -727,9 +729,7 @@ fn main() {
             app_state.user_store.clone(),
             cx,
         );
-        #[cfg(not(target_os = "aros"))]
         language_models::init(app_state.user_store.clone(), app_state.client.clone(), cx);
-        #[cfg(not(target_os = "aros"))]
         acp_tools::init(cx);
         zed::telemetry_log::init(cx);
         zed::remote_debug::init(cx);
@@ -738,14 +738,12 @@ fn main() {
         web_search_providers::init(app_state.client.clone(), app_state.user_store.clone(), cx);
         snippet_provider::init(cx);
         edit_prediction_registry::init(app_state.client.clone(), app_state.user_store.clone(), cx);
-        #[cfg(not(target_os = "aros"))]
         let prompt_builder = PromptBuilder::load(app_state.fs.clone(), stdout_is_a_pty(), cx);
         project::AgentRegistryStore::init_global(
             cx,
             app_state.fs.clone(),
             app_state.client.http_client(),
         );
-        #[cfg(not(target_os = "aros"))]
         agent_ui::init(
             app_state.fs.clone(),
             prompt_builder,
@@ -783,7 +781,6 @@ fn main() {
         project_panel::init(cx);
         outline_panel::init(cx);
         tasks_ui::init(cx);
-        #[cfg(not(target_os = "aros"))]
         snippets_ui::init(cx);
         channel::init(&app_state.client, app_state.user_store.clone(), cx);
         search::init(cx);
@@ -819,7 +816,6 @@ fn main() {
         tabular_data_preview::init(cx);
         svg_preview::init(cx);
         onboarding::init(cx);
-        #[cfg(not(target_os = "aros"))]
         settings_ui::init(cx);
         keymap_editor::init(cx);
         #[cfg(not(target_os = "aros"))]
@@ -1559,7 +1555,6 @@ fn handle_open_request(request: OpenRequest, app_state: Arc<AppState>, cx: &mut 
                 })
                 .detach_and_log_err(cx);
             }
-            #[cfg(not(target_os = "aros"))]
             OpenRequestKind::AgentPanel {
                 external_source_prompt,
             } => {
@@ -1597,7 +1592,6 @@ fn handle_open_request(request: OpenRequest, app_state: Arc<AppState>, cx: &mut 
                 })
                 .detach_and_log_err(cx);
             }
-            #[cfg(not(target_os = "aros"))]
             OpenRequestKind::InstallSkill { content } => {
                 cx.spawn(async move |cx| {
                     let multi_workspace =

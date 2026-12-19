@@ -69,6 +69,7 @@ use client::UserStore;
 use cloud_api_types::Plan;
 use collections::HashMap;
 use editor::{Editor, MultiBuffer};
+#[cfg(not(target_os = "aros"))]
 use extension_host::ExtensionStore;
 use feature_flags::{CreateThreadToolFeatureFlag, FeatureFlagAppExt as _};
 
@@ -1601,6 +1602,7 @@ impl AgentPanel {
         });
 
         // Subscribe to extension events to sync agent servers when extensions change
+        #[cfg(not(target_os = "aros"))]
         let extension_subscription = ExtensionStore::try_global(cx).map(|store| {
             cx.subscribe(&store, |this, _source, event, cx| match event {
                 extension_host::Event::ExtensionUninstalled(id) => {
@@ -1609,6 +1611,9 @@ impl AgentPanel {
                 _ => {}
             })
         });
+        // Extensions run on wasmtime, which AROS cannot host yet (see Cargo.toml).
+        #[cfg(target_os = "aros")]
+        let extension_subscription = None;
 
         let connection_store = cx.new(|cx| AgentConnectionStore::new(project.clone(), cx));
         let _project_subscription =
@@ -4532,6 +4537,8 @@ impl AgentPanel {
         })
     }
 
+    // Runs on extension host events only (see `extension_subscription`).
+    #[cfg(not(target_os = "aros"))]
     fn migrate_agent_server_from_extensions(&mut self, id: Arc<str>, cx: &mut Context<Self>) {
         self.project.update(cx, |project, cx| {
             project.agent_server_store().update(cx, |store, cx| {

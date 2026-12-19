@@ -1448,7 +1448,6 @@ dependencies = [
  "gpui",
  "markdown_preview",
  "project",
- "prompt_store",
  "release_channel",
  "semver",
  "serde",

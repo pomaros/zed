@@ -64,8 +64,16 @@ path = "src/visual_test_runner.rs"
 required-features = ["visual-tests"]
 
 [dependencies]
+acp_thread.workspace = true
+acp_tools.workspace = true
 action_log = { workspace = true, optional = true }
 activity_indicator.workspace = true
+agent-client-protocol.workspace = true
+agent.workspace = true
+agent_servers = { workspace = true, optional = true }
+agent_settings.workspace = true
+agent_skills.workspace = true
+agent_ui = { workspace = true, features = ["audio"] }
 anyhow.workspace = true
 askpass.workspace = true
 assets.workspace = true
@@ -136,6 +144,7 @@ json_schema_store.workspace = true
 keymap_editor.workspace = true
 language.workspace = true
 language_model.workspace = true
+language_models.workspace = true
 language_onboarding.workspace = true
 language_selector.workspace = true
 language_tools.workspace = true
@@ -163,6 +172,7 @@ project.workspace = true
 project_panel.workspace = true
 project_symbols.workspace = true
 project_bookmarks.workspace = true
+prompt_store.workspace = true
 proto.workspace = true
 recent_projects.workspace = true
 release_channel.workspace = true
@@ -178,8 +188,11 @@ serde_json.workspace = true
 session.workspace = true
 settings.workspace = true
 settings_profile_selector.workspace = true
+settings_ui.workspace = true
+sidebar.workspace = true
 smol.workspace = true
 snippet_provider.workspace = true
+snippets_ui.workspace = true
 svg_preview.workspace = true
 sysinfo.workspace = true
 tab_switcher.workspace = true
@@ -215,18 +228,12 @@ zlog_settings.workspace = true
 ztracing.workspace = true
 
 
-# AROS cannot host these yet: the agent stack needs LMDB (memory-mapped, and
-# AROS has no file mapping), the extension stack a wasm runtime, collaboration
-# WebRTC. Everything else -- workspace, panels, terminal, LSP -- builds.
+# Left out of AROS until the system has what they need:
+# - the extension stack (extension_host, extensions_ui and the language, theme
+#   and debug-adapter extension proxies): extensions run on wasmtime, which
+#   maps memory and catches traps with signals; AROS has no mmap() yet.
+# - collaboration (call, collab_ui): calls need WebRTC, livekit's C++ SDK.
 [target.'cfg(not(target_os = "aros"))'.dependencies]
-acp_thread.workspace = true
-acp_tools.workspace = true
-agent-client-protocol.workspace = true
-agent.workspace = true
-agent_servers = { workspace = true, optional = true }
-agent_settings.workspace = true
-agent_skills.workspace = true
-agent_ui = { workspace = true, features = ["audio"] }
 call.workspace = true
 collab_ui.workspace = true
 debug_adapter_extension.workspace = true
@@ -234,11 +241,6 @@ extension.workspace = true
 extension_host.workspace = true
 extensions_ui.workspace = true
 language_extension.workspace = true
-language_models.workspace = true
-prompt_store.workspace = true
-settings_ui.workspace = true
-sidebar.workspace = true
-snippets_ui.workspace = true
 theme_extension.workspace = true
 
 # Native AROS programs must carry every RustEmbed resource even in debug

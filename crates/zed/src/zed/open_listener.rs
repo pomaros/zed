@@ -1,6 +1,5 @@
 use crate::handle_open_request;
 use crate::restore_or_create_workspace;
-#[cfg(not(target_os = "aros"))]
 use agent_ui::ExternalSourcePrompt;
 use anyhow::{Context as _, Result, anyhow};
 use cli::{CliRequest, CliResponse, CliResponseSink};
@@ -60,11 +59,9 @@ pub enum OpenRequestKind {
     Extension {
         extension_id: String,
     },
-    #[cfg(not(target_os = "aros"))]
     AgentPanel {
         external_source_prompt: Option<ExternalSourcePrompt>,
     },
-    #[cfg(not(target_os = "aros"))]
     InstallSkill {
         /// Full `SKILL.md` contents embedded in a `zed://skill` share link.
         content: String,
@@ -96,14 +93,12 @@ impl std::fmt::Debug for OpenRequestKind {
                 .debug_struct("Extension")
                 .field("extension_id", extension_id)
                 .finish(),
-            #[cfg(not(target_os = "aros"))]
             Self::AgentPanel {
                 external_source_prompt,
             } => f
                 .debug_struct("AgentPanel")
                 .field("external_source_prompt", external_source_prompt)
                 .finish(),
-            #[cfg(not(target_os = "aros"))]
             Self::InstallSkill { content } => f
                 .debug_struct("InstallSkill")
                 .field("content_len", &content.len())
@@ -207,7 +202,7 @@ impl OpenRequest {
                 this.kind = Some(OpenRequestKind::Extension {
                     extension_id: extension_id.to_string(),
                 });
-            } else if is_skill_share_link(&url) {
+            } else if url.starts_with(agent_skills::SKILL_SHARE_LINK_PREFIX) {
                 this.parse_skill_install_url(&url)?
             } else if let Some(agent_path) = url.strip_prefix("zed://agent") {
                 this.parse_agent_url(agent_path)
@@ -264,35 +259,22 @@ impl OpenRequest {
 
     fn parse_agent_url(&mut self, agent_path: &str) {
         // Format: "" or "?prompt=<text>".
-        #[cfg(target_os = "aros")]
-        let _ = agent_path;
-        #[cfg(not(target_os = "aros"))]
-        {
-            let agent_path = agent_path.trim_prefix('/');
-            let external_source_prompt = agent_path.strip_prefix('?').and_then(|query| {
-                url::form_urlencoded::parse(query.as_bytes())
-                    .find_map(|(key, value)| (key == "prompt").then_some(value))
-                    .and_then(|prompt| ExternalSourcePrompt::new(prompt.as_ref()))
-            });
-            self.kind = Some(OpenRequestKind::AgentPanel {
-                external_source_prompt,
-            });
-        }
+        let agent_path = agent_path.trim_prefix('/');
+        let external_source_prompt = agent_path.strip_prefix('?').and_then(|query| {
+            url::form_urlencoded::parse(query.as_bytes())
+                .find_map(|(key, value)| (key == "prompt").then_some(value))
+                .and_then(|prompt| ExternalSourcePrompt::new(prompt.as_ref()))
+        });
+        self.kind = Some(OpenRequestKind::AgentPanel {
+            external_source_prompt,
+        });
     }
 
     fn parse_skill_install_url(&mut self, url: &str) -> Result<()> {
         // Format: zed://skill?data=<base64url of SKILL.md contents>
-        #[cfg(not(target_os = "aros"))]
-        {
-            let content = agent_skills::decode_skill_share_link(url)?;
-            self.kind = Some(OpenRequestKind::InstallSkill { content });
-            Ok(())
-        }
-        #[cfg(target_os = "aros")]
-        {
-            let _ = url;
-            anyhow::bail!("agent skills are not available on AROS")
-        }
+        let content = agent_skills::decode_skill_share_link(url)?;
+        self.kind = Some(OpenRequestKind::InstallSkill { content });
+        Ok(())
     }
 
     fn parse_git_clone_url(&mut self, clone_path: &str) -> Result<()> {
@@ -1189,18 +1171,6 @@ async fn open_local_workspace(
 fn is_native_file_uri(text: &str) -> bool {
     text.get(..7)
         .is_some_and(|scheme| scheme.eq_ignore_ascii_case("file://"))
-}
-
-#[cfg(not(target_os = "aros"))]
-fn is_skill_share_link(url: &str) -> bool {
-    url.starts_with(agent_skills::SKILL_SHARE_LINK_PREFIX)
-}
-
-// The AROS build leaves the agent features out; a skill link then reaches the
-// unknown-URL error like any other unsupported link.
-#[cfg(target_os = "aros")]
-fn is_skill_share_link(_url: &str) -> bool {
-    false
 }
 
 #[cfg(target_os = "aros")]

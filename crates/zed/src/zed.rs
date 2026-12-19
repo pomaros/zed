@@ -15,9 +15,7 @@ pub mod visual_tests;
 #[cfg(target_os = "windows")]
 pub(crate) mod windows_only_instance;
 
-#[cfg(not(target_os = "aros"))]
 use agent_settings::{UserAgentsMdState, init_user_agents_md};
-#[cfg(not(target_os = "aros"))]
 use agent_ui::AgentDiffToolbar;
 use anyhow::Context as _;
 pub use app_menus::*;
@@ -80,7 +78,6 @@ use settings::{
     SettingsFile, SettingsStore, VIM_KEYMAP_PATH, initial_local_debug_tasks_content,
     initial_project_settings_content, initial_tasks_content, update_settings_file,
 };
-#[cfg(not(target_os = "aros"))]
 use sidebar::Sidebar;
 #[cfg(debug_assertions)]
 use workspace::workspace_error::{ErrorAction, ErrorSeverity, WorkspaceError};
@@ -505,7 +502,6 @@ pub fn initialize_workspace(app_state: Arc<AppState>, cx: &mut App) {
                 .unwrap_or(true)
         });
 
-        #[cfg(not(target_os = "aros"))]
         let window_handle = window.window_handle();
         let multi_workspace_handle = cx.entity();
         cx.subscribe_in(
@@ -521,7 +517,6 @@ pub fn initialize_workspace(app_state: Arc<AppState>, cx: &mut App) {
                 let active_workspace = this.workspace().clone();
                 let source_workspace = source_workspace.clone();
                 active_workspace.update(cx, |workspace, cx| {
-                    #[cfg(not(target_os = "aros"))]
                     if let Some(ref source) = source_workspace {
                         if let Some(panel) = workspace.panel::<agent_ui::AgentPanel>(cx) {
                             panel.update(cx, |panel, cx| {
@@ -541,7 +536,6 @@ pub fn initialize_workspace(app_state: Arc<AppState>, cx: &mut App) {
         )
         .detach();
 
-        #[cfg(not(target_os = "aros"))]
         cx.defer(move |cx| {
             window_handle
                 .update(cx, |_, window, cx| {
@@ -840,8 +834,7 @@ fn initialize_panels(window: &mut Window, cx: &mut Context<Workspace>) -> Task<a
     })
 }
 
-#[cfg(not(target_os = "aros"))]
-fn setup_or_teardown_ai_panel<P: workspace::Panel>(
+fn setup_or_teardown_ai_panel<P: Panel>(
     workspace: &mut Workspace,
     window: &mut Window,
     cx: &mut Context<Workspace>,
@@ -877,17 +870,6 @@ fn setup_or_teardown_ai_panel<P: workspace::Panel>(
     }
 }
 
-#[cfg(target_os = "aros")]
-fn ensure_agent_panel_for_workspace(
-    _workspace: &mut Workspace,
-    _source_workspace: Option<WeakEntity<Workspace>>,
-    _window: &mut Window,
-    _cx: &mut Context<Workspace>,
-) -> Task<anyhow::Result<()>> {
-    Task::ready(Ok(()))
-}
-
-#[cfg(not(target_os = "aros"))]
 fn ensure_agent_panel_for_workspace(
     workspace: &mut Workspace,
     source_workspace: Option<WeakEntity<Workspace>>,
@@ -912,15 +894,6 @@ fn ensure_agent_panel_for_workspace(
     })
 }
 
-#[cfg(target_os = "aros")]
-async fn initialize_agent_panel(
-    _workspace_handle: WeakEntity<Workspace>,
-    _cx: AsyncWindowContext,
-) -> anyhow::Result<()> {
-    Ok(())
-}
-
-#[cfg(not(target_os = "aros"))]
 async fn initialize_agent_panel(
     workspace_handle: WeakEntity<Workspace>,
     mut cx: AsyncWindowContext,
@@ -944,7 +917,6 @@ async fn initialize_agent_panel(
         //
         // Once we ship `assistant2` we can push this back down into `agent::agent_panel::init`.
         if !cfg!(test) {
-            #[cfg(not(target_os = "aros"))]
             workspace
                 .register_action(agent_ui::AgentPanel::toggle_focus)
                 .register_action(agent_ui::AgentPanel::focus)
@@ -1474,7 +1446,6 @@ fn register_actions(
         });
     }
 
-    #[cfg(not(target_os = "aros"))]
     workspace.register_action(sidebar::dump_workspace_info);
 
     #[cfg(debug_assertions)]
@@ -1553,11 +1524,8 @@ fn initialize_pane(
             toolbar.add_item(lsp_log_item, window, cx);
             let dap_log_item = cx.new(|_| debugger_tools::DapLogToolbarItemView::new());
             toolbar.add_item(dap_log_item, window, cx);
-            #[cfg(not(target_os = "aros"))]
-            {
-                let acp_tools_item = cx.new(|_| acp_tools::AcpToolsToolbarItemView::new());
-                toolbar.add_item(acp_tools_item, window, cx);
-            }
+            let acp_tools_item = cx.new(|_| acp_tools::AcpToolsToolbarItemView::new());
+            toolbar.add_item(acp_tools_item, window, cx);
             let telemetry_log_item =
                 cx.new(|cx| telemetry_log::TelemetryLogToolbarItemView::new(window, cx));
             toolbar.add_item(telemetry_log_item, window, cx);
@@ -1581,11 +1549,8 @@ fn initialize_pane(
             toolbar.add_item(solo_diff_git_toolbar, window, cx);
             let commit_view_toolbar = cx.new(|_| CommitViewToolbar::new());
             toolbar.add_item(commit_view_toolbar, window, cx);
-            #[cfg(not(target_os = "aros"))]
-            {
-                let agent_diff_toolbar = cx.new(AgentDiffToolbar::new);
-                toolbar.add_item(agent_diff_toolbar, window, cx);
-            }
+            let agent_diff_toolbar = cx.new(AgentDiffToolbar::new);
+            toolbar.add_item(agent_diff_toolbar, window, cx);
             let basedpyright_banner = cx.new(|cx| BasedPyrightBanner::new(workspace, cx));
             toolbar.add_item(basedpyright_banner, window, cx);
             let image_view_toolbar = cx.new(|_| image_viewer::ImageViewToolbarControls::new());
@@ -2172,12 +2137,6 @@ fn init_reduce_motion(cx: &mut App) {
 ///
 /// The file itself is loaded into [`agent_settings::UserAgentsMd`] for inclusion
 /// in prompts.
-/// The user AGENTS.md only feeds agent prompts, and the agent stack is not
-/// built on AROS.
-#[cfg(target_os = "aros")]
-pub fn watch_user_agents_md(_fs: Arc<dyn fs::Fs>, _cx: &mut App) {}
-
-#[cfg(not(target_os = "aros"))]
 pub fn watch_user_agents_md(fs: Arc<dyn fs::Fs>, cx: &mut App) {
     struct UserAgentsMdParseError;
     let notification_id = NotificationId::unique::<UserAgentsMdParseError>();
@@ -2477,9 +2436,9 @@ pub fn load_default_keymap(cx: &mut App) {
     ));
 }
 
-/// Loads a keymap bundled with Zed. Several subsystems are not built on AROS
-/// (agent, extensions, collab, the settings editor), so the bundled keymaps
-/// name actions that do not exist there: bind the ones that resolve.
+/// Loads a keymap bundled with Zed. The extension and collaboration crates are
+/// not built on AROS, so the bundled keymaps name actions that do not exist
+/// there: bind the ones that resolve.
 fn load_bundled_keymap(
     asset_path: &str,
     source: Option<KeybindSource>,
