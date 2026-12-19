@@ -619,9 +619,12 @@ mod tests {
         write_migrated_skill(fs, skills_dir, slug, body, &mut existing_skill_contents).await
     }
 
+    // Writes a library through LMDB, which AROS does not have (see `mod
+    // legacy_store` in prompt_store.rs).
+    #[cfg(not(target_os = "aros"))]
     #[gpui::test]
     async fn migrates_a_saved_v1_rule_from_an_existing_library(cx: &mut TestAppContext) {
-        use crate::{PromptIdV1, PromptMetadataV1};
+        use crate::legacy_store::{PromptIdV1, PromptMetadataV1};
         use heed::types::SerdeBincode;
 
         let directory = tempfile::tempdir().unwrap();
