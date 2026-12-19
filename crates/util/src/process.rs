@@ -118,6 +118,8 @@ impl Child {
         Ok(())
     }
 
+    // AROS has no process groups (the child was not made a group leader, see
+    // set_pre_exec_to_start_new_session): only the child itself is killed.
     #[cfg(target_os = "aros")]
     pub fn kill(&mut self) -> Result<()> {
         self.process.kill()?;
