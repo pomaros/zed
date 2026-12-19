@@ -31,7 +31,7 @@ PINS = {
     "inventory": ["0.3.24"],
     "parking_lot_core": ["0.9.12"],
     "backtrace": ["0.3.76"],
-    "rustix": ["1.1.4"],
+    "rustix": ["1.1.6"],
     "errno": ["0.3.14"],
     "mio": ["1.2.1"],
     "tempfile": ["3.27.0"],
@@ -39,10 +39,10 @@ PINS = {
     "socket2": ["0.6.5"],
     "stacker": ["0.1.25"],
     "libsqlite3-sys": ["0.30.1"],
-    "tokio": ["1.52.1"],
+    "tokio": ["1.54.1"],
     "ring": ["0.17.14"],
-    "url": ["2.5.7"],
-    "aws-lc-sys": ["0.45.0"],
+    "url": ["2.5.9"],
+    "aws-lc-sys": ["0.47.0"],
 }
 
 
