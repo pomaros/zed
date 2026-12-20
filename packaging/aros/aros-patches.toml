@@ -108,22 +108,22 @@ alacritty_terminal = { path = "alacritty_terminal-4c129667ce56" }
 # GPUI at Zed's revision with the AROS platform backend (crates/gpui_aros):
 # branch `aros` of the fork. Every crate Zed takes from the GPUI repository is
 # listed, so that none is built twice.
-bench_metrics = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-gpui = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-gpui_apple = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-gpui_d3d11 = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-gpui_ios = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-gpui_linux = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-gpui_macos = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-gpui_macros = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-gpui_platform = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-gpui_shared_string = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-gpui_util = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-gpui_web = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-gpui_wgpu = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-gpui_windows = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-http_client = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-refineable = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-scheduler = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-sum_tree = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
-derive_refineable = { git = "https://github.com/pomaros/gpui", rev = "aee373ad35c3a39c1fe49354af135b192da4510d" }
+bench_metrics = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+gpui = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+gpui_apple = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+gpui_d3d11 = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+gpui_ios = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+gpui_linux = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+gpui_macos = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+gpui_macros = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+gpui_platform = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+gpui_shared_string = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+gpui_util = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+gpui_web = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+gpui_wgpu = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+gpui_windows = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+http_client = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+refineable = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+scheduler = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+sum_tree = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
+derive_refineable = { git = "https://github.com/pomaros/gpui", rev = "aebb9eac822691b9792f04487c67851ab8e73f2e" }
