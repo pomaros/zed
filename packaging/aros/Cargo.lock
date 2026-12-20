@@ -1228,8 +1228,6 @@ dependencies = [
 [[package]]
 name = "async-tar"
 version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "943595197b025ff19fadcca5d6db0ba3d0be059a8de984baa1d52125090e4fe9"
 dependencies = [
  "async-fs",
  "blocking",

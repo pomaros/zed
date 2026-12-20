@@ -42,6 +42,7 @@ PINS = {
     "tokio": ["1.54.1"],
     "ring": ["0.17.14"],
     "url": ["2.5.9"],
+    "async-tar": ["0.7.0"],
     "aws-lc-sys": ["0.47.0"],
     "openssl-probe": ["0.2.1"],
     "async-process": ["2.5.0"],

@@ -54,6 +54,9 @@ ring = { path = "ring-0.17.14" }
 # url maps DOS paths to file URLs and back, volume included:
 # "RAM:dir/f.rs" is "file:///RAM%3Adir/f.rs".
 url = { path = "url-2.5.9" }
+# async-tar splits member names the POSIX way: on AROS `.` is an ordinary
+# name, so `./extension.toml` in an extension archive made a `.` drawer.
+async-tar = { path = "async-tar-0.7.0" }
 # openssl-probe names the system certificate bundle, the one curl and OpenSSL
 # use on AROS: "ENV:SYS/Certificates/ca-bundle.crt".
 openssl-probe = { path = "openssl-probe-0.2.1" }
