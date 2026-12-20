@@ -11837,7 +11837,7 @@ dependencies = [
 [[package]]
 name = "notify"
 version = "9.0.0-rc.4"
-source = "git+https://github.com/pomaros/notify?rev=4e19ea60d23db9e3d81e7aa6f438e5bac56310c7#4e19ea60d23db9e3d81e7aa6f438e5bac56310c7"
+source = "git+https://github.com/pomaros/notify?rev=3f19f8c78552d8e9fe89d06031fe8da73595f7af#3f19f8c78552d8e9fe89d06031fe8da73595f7af"
 dependencies = [
  "bitflags 2.13.2",
  "cc",
@@ -11871,7 +11871,7 @@ dependencies = [
 [[package]]
 name = "notify-types"
 version = "2.1.0"
-source = "git+https://github.com/pomaros/notify?rev=4e19ea60d23db9e3d81e7aa6f438e5bac56310c7#4e19ea60d23db9e3d81e7aa6f438e5bac56310c7"
+source = "git+https://github.com/pomaros/notify?rev=3f19f8c78552d8e9fe89d06031fe8da73595f7af#3f19f8c78552d8e9fe89d06031fe8da73595f7af"
 dependencies = [
  "bitflags 2.13.2",
 ]
