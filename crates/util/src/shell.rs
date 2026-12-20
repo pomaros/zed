@@ -68,11 +68,18 @@ pub enum ShellKind {
     Elvish,
 }
 
+/// The shell when nothing names one. AROS has no `/bin/sh`: its shell is the
+/// AROS Shell, in `C:` with the system's other commands.
+#[cfg(not(target_os = "aros"))]
+const DEFAULT_SHELL: &str = "/bin/sh";
+#[cfg(target_os = "aros")]
+const DEFAULT_SHELL: &str = "C:Shell";
+
 pub fn get_system_shell() -> String {
     if cfg!(windows) {
         get_windows_system_shell()
     } else {
-        std::env::var("SHELL").unwrap_or("/bin/sh".to_string())
+        std::env::var("SHELL").unwrap_or(DEFAULT_SHELL.to_string())
     }
 }
 
@@ -80,7 +87,7 @@ pub fn get_default_system_shell() -> String {
     if cfg!(windows) {
         get_windows_system_shell()
     } else {
-        "/bin/sh".to_string()
+        DEFAULT_SHELL.to_string()
     }
 }
 
@@ -95,7 +102,7 @@ pub fn get_default_system_shell_preferring_bash() -> String {
 
     #[cfg(not(windows))]
     {
-        "/bin/sh".to_string()
+        DEFAULT_SHELL.to_string()
     }
 }
 

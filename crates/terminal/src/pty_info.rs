@@ -141,12 +141,13 @@ impl PtyProcessInfo {
         RwLockReadGuard::try_map(self.system.read(), |system| system.process(pid)).ok()
     }
 
+    #[cfg(any(not(target_os = "aros"), test))]
     fn get_child(&self) -> Option<MappedRwLockReadGuard<'_, Process>> {
         let pid = self.pid_getter.fallback_pid();
         RwLockReadGuard::try_map(self.system.read(), |system| system.process(pid)).ok()
     }
 
-    #[cfg(unix)]
+    #[cfg(all(unix, not(target_os = "aros")))]
     pub(crate) fn kill_current_process(&self) -> bool {
         let Some(pid) = self.pid_getter.pid() else {
             return false;
@@ -154,19 +155,47 @@ impl PtyProcessInfo {
         unsafe { libc::killpg(pid.as_u32() as libc::pid_t, libc::SIGKILL) == 0 }
     }
 
+    /// AROS has no process groups: the PTY master raises the signal for the
+    /// program the terminal's keys reach, the one in the foreground.
+    #[cfg(target_os = "aros")]
+    pub(crate) fn kill_current_process(&self) -> bool {
+        unsafe {
+            libc::ioctl(
+                self.pid_getter.handle,
+                libc::TIOCSIG,
+                libc::SIGKILL as libc::c_int,
+            ) == 0
+        }
+    }
+
     #[cfg(not(unix))]
     pub(crate) fn kill_current_process(&self) -> bool {
         self.refresh().is_some_and(|process| process.kill())
     }
 
+    #[cfg(not(target_os = "aros"))]
     pub(crate) fn kill_child_process(&self) -> bool {
         self.get_child().is_some_and(|process| process.kill())
     }
 
-    #[cfg(unix)]
+    /// sysinfo cannot signal processes on AROS; the C library can.
+    #[cfg(target_os = "aros")]
+    pub(crate) fn kill_child_process(&self) -> bool {
+        let pid = self.pid_getter.fallback_pid();
+        unsafe { libc::kill(pid.as_u32() as libc::pid_t, libc::SIGKILL) == 0 }
+    }
+
+    #[cfg(all(unix, not(target_os = "aros")))]
     pub(crate) fn terminate_child_process(&self) -> bool {
         let pid = self.pid_getter.fallback_pid();
         unsafe { libc::killpg(pid.as_u32() as libc::pid_t, libc::SIGTERM) == 0 }
+    }
+
+    /// AROS has no process groups: the signal goes to the shell.
+    #[cfg(target_os = "aros")]
+    pub(crate) fn terminate_child_process(&self) -> bool {
+        let pid = self.pid_getter.fallback_pid();
+        unsafe { libc::kill(pid.as_u32() as libc::pid_t, libc::SIGTERM) == 0 }
     }
 
     #[cfg(not(unix))]
