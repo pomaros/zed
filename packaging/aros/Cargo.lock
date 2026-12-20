@@ -11837,9 +11837,10 @@ dependencies = [
 [[package]]
 name = "notify"
 version = "9.0.0-rc.4"
-source = "git+https://github.com/zed-industries/notify?rev=d842f16b2716bd60f09caf3ae3a894237ab38f54#d842f16b2716bd60f09caf3ae3a894237ab38f54"
+source = "git+https://github.com/pomaros/notify?rev=4e19ea60d23db9e3d81e7aa6f438e5bac56310c7#4e19ea60d23db9e3d81e7aa6f438e5bac56310c7"
 dependencies = [
  "bitflags 2.13.2",
+ "cc",
  "inotify",
  "kqueue",
  "libc",
@@ -11870,7 +11871,7 @@ dependencies = [
 [[package]]
 name = "notify-types"
 version = "2.1.0"
-source = "git+https://github.com/zed-industries/notify?rev=d842f16b2716bd60f09caf3ae3a894237ab38f54#d842f16b2716bd60f09caf3ae3a894237ab38f54"
+source = "git+https://github.com/pomaros/notify?rev=4e19ea60d23db9e3d81e7aa6f438e5bac56310c7#4e19ea60d23db9e3d81e7aa6f438e5bac56310c7"
 dependencies = [
  "bitflags 2.13.2",
 ]

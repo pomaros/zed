@@ -29,10 +29,15 @@ pub enum OsWatcherKind {
 }
 
 impl OsWatcherKind {
-    /// Poll watches and native macOS/Windows watches cover their whole subtree;
-    /// native Linux (inotify) watches cover one directory.
+    /// Poll watches and native macOS/Windows/AROS watches cover their whole
+    /// subtree; native Linux (inotify) watches cover one directory.
     fn is_recursive(self) -> bool {
-        self == Self::Poll || cfg!(any(target_os = "windows", target_os = "macos"))
+        self == Self::Poll
+            || cfg!(any(
+                target_os = "windows",
+                target_os = "macos",
+                target_os = "aros"
+            ))
     }
 }
 
@@ -307,16 +312,7 @@ pub fn requires_poll_watcher(path: &Path) -> bool {
         return detect_requires_poll_watcher_linux(path);
     }
 
-    #[cfg(target_os = "aros")]
-    {
-        // AROS uses its own filesystem directly. Until a DOS notification
-        // backend is provided, the existing content-aware poll watcher also
-        // observes changes from other native applications.
-        let _ = path;
-        return true;
-    }
-
-    #[cfg(not(any(target_os = "linux", target_os = "aros")))]
+    #[cfg(not(target_os = "linux"))]
     {
         let _ = path;
         false
@@ -345,19 +341,47 @@ fn register_existing_path(
     };
     let root_path = SanitizedPath::new_arc(path.as_ref());
     let path_for_callback = path.clone();
-    let Some(registration_id) =
-        os_watcher.add(path, case_insensitive, move |event: &notify::Event| {
-            log::trace!("watcher received event: {event:?}");
-            push_notify_event(
-                &tx,
-                &pending_path_events,
-                &root_path,
-                case_insensitive,
-                path_for_callback.as_ref(),
-                event,
+    let callback = Arc::new(move |event: &notify::Event| {
+        log::trace!("watcher received event: {event:?}");
+        push_notify_event(
+            &tx,
+            &pending_path_events,
+            &root_path,
+            case_insensitive,
+            path_for_callback.as_ref(),
+            event,
+        );
+    });
+    let added = os_watcher.add(path.clone(), case_insensitive, {
+        let callback = callback.clone();
+        move |event: &notify::Event| callback(event)
+    });
+    // A DOS notification request can fail where a handler has no
+    // notification support or notify's request budget is spent (see notify's
+    // aros module); such a path is polled instead.
+    #[cfg(target_os = "aros")]
+    let (os_watcher, added) = match added {
+        Ok(Some(id)) => (os_watcher, Ok(Some(id))),
+        _ if Arc::ptr_eq(os_watcher, poll_watcher) => (os_watcher, added),
+        failed => {
+            log::warn!(
+                "DOS notification unavailable for {} ({}); using poll watcher ({}ms interval)",
+                path.display(),
+                match &failed {
+                    Err(error) => format!("{error:#}"),
+                    Ok(_) => "request limit reached".to_string(),
+                },
+                poll_interval().as_millis(),
             );
-        })?
-    else {
+            (
+                poll_watcher,
+                poll_watcher.add(path.clone(), case_insensitive, move |event: &notify::Event| {
+                    callback(event)
+                }),
+            )
+        }
+    };
+    let Some(registration_id) = added? else {
         return Ok(None);
     };
     Ok(Some(FsWatcherRegistration {
@@ -1411,13 +1435,6 @@ impl OsWatcher {
         let mut backend = self.backend.lock();
         if backend.is_none() {
             *backend = Some(match self.kind {
-                // AROS has no native notification backend yet (a DOS
-                // StartNotify one would serve); the poll watcher covers it.
-                #[cfg(target_os = "aros")]
-                OsWatcherKind::Native => {
-                    anyhow::bail!("native filesystem notifications are unavailable; use poll mode")
-                }
-                #[cfg(not(target_os = "aros"))]
                 OsWatcherKind::Native => {
                     // CORE excludes Access events, which Zed discards anyway. Without this,
                     // the default mask subscribes to inotify OPEN/CLOSE_* on Linux, so every

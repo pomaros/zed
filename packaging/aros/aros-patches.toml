@@ -78,6 +78,11 @@ wasmtime-internal-fiber = { path = "wasmtime-internal-fiber-48.0.10" }
 wasmtime-wasi = { path = "wasmtime-wasi-48.0.10" }
 cap-primitives = { path = "cap-primitives-4.0.3" }
 target-lexicon = { path = "target-lexicon-0.13.5" }
+# notify at Zed's revision with the AROS backend on DOS file notification
+# (StartNotify; branch `aros` of the fork): one recursive request per
+# watched tree instead of the poll watcher's rescans.
+notify = { git = "https://github.com/pomaros/notify", rev = "4e19ea60d23db9e3d81e7aa6f438e5bac56310c7" }
+notify-types = { git = "https://github.com/pomaros/notify", rev = "4e19ea60d23db9e3d81e7aa6f438e5bac56310c7" }
 # wgpu with native EGL entry stubs and Intuition presentation, no Unix loader:
 # branch `aros-31` of the fork, the release Zed resolves plus the AROS commits.
 wgpu = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }
