@@ -26,7 +26,6 @@ use collections::HashMap;
 use crashes::InitCrashHandler;
 use db::kvp::{GlobalKeyValueStore, KeyValueStore};
 use editor::Editor;
-#[cfg(not(target_os = "aros"))]
 use extension::ExtensionHostProxy;
 use fs::{Fs, RealFs};
 use futures::{
@@ -571,9 +570,7 @@ fn main() {
 
         OpenListener::set_global(cx, open_listener.clone());
 
-        #[cfg(not(target_os = "aros"))]
         extension::init(cx);
-        #[cfg(not(target_os = "aros"))]
         let extension_host_proxy = ExtensionHostProxy::global(cx);
 
         let client = Client::production(cx);
@@ -588,13 +585,11 @@ fn main() {
 
         let managed_resources = AppState::create_managed_resources(fs.clone(), cx);
 
-        #[cfg(not(target_os = "aros"))]
         debug_adapter_extension::init(extension_host_proxy.clone(), cx);
         languages::init(languages.clone(), fs.clone(), managed_resources.clone(), cx);
         let user_store = cx.new(|cx| UserStore::new(client.clone(), cx));
         let workspace_store = cx.new(|cx| WorkspaceStore::new(client.clone(), cx));
 
-        #[cfg(not(target_os = "aros"))]
         language_extension::init(
             language_extension::LspAccess::ViaWorkspaces({
                 let workspace_store = workspace_store.clone();
@@ -691,7 +686,6 @@ fn main() {
         dap_adapters::init(cx);
         auto_update_ui::init(cx);
         reliability::init(client.clone(), app_state.workspace_store.clone(), cx);
-        #[cfg(not(target_os = "aros"))]
         extension_host::init(
             extension_host_proxy.clone(),
             app_state.fs.clone(),
@@ -702,7 +696,6 @@ fn main() {
 
         theme_settings::init(theme::LoadThemes::All(Box::new(Assets)), cx);
         eager_load_active_theme_and_icon_theme(fs.clone(), cx);
-        #[cfg(not(target_os = "aros"))]
         theme_extension::init(
             extension_host_proxy,
             ThemeRegistry::global(cx),
@@ -818,7 +811,6 @@ fn main() {
         onboarding::init(cx);
         settings_ui::init(cx);
         keymap_editor::init(cx);
-        #[cfg(not(target_os = "aros"))]
         extensions_ui::init(cx);
         edit_prediction::init(cx);
         inspector_ui::init(app_state.clone(), cx);

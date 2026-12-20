@@ -1,10 +1,8 @@
-#[cfg(not(target_os = "aros"))]
 use std::sync::Arc;
 
 use collections::HashMap;
 use context_server::ContextServerId;
 use editor::Editor;
-#[cfg(not(target_os = "aros"))]
 use extension_host::ExtensionStore;
 use gpui::{Action as _, Entity, Focusable as _, ScrollHandle, WeakEntity, prelude::*};
 use project::context_server_store::{
@@ -253,14 +251,6 @@ fn map_server_status(status: &ContextServerStatus) -> AiSettingItemStatus {
     }
 }
 
-// Extensions run on wasmtime, which AROS cannot host yet (see Cargo.toml):
-// there no extension is installed, so none provides a context server.
-#[cfg(target_os = "aros")]
-fn resolve_extension_display_name(_id: &ContextServerId, _cx: &App) -> Option<SharedString> {
-    None
-}
-
-#[cfg(not(target_os = "aros"))]
 fn resolve_extension_display_name(id: &ContextServerId, cx: &App) -> Option<SharedString> {
     ExtensionStore::global(cx)
         .read(cx)
@@ -640,11 +630,6 @@ fn uninstall_server(
     provided_by_extension: bool,
     cx: &mut App,
 ) {
-    // No extension provides a context server on AROS (see
-    // resolve_extension_display_name).
-    #[cfg(target_os = "aros")]
-    let _ = provided_by_extension;
-    #[cfg(not(target_os = "aros"))]
     if provided_by_extension {
         if let Some((ext_id, manifest)) =
             resolve_extension_for_context_server(context_server_id, cx)
@@ -667,7 +652,6 @@ fn uninstall_server(
     });
 }
 
-#[cfg(not(target_os = "aros"))]
 fn resolve_extension_for_context_server(
     id: &ContextServerId,
     cx: &App,
@@ -680,7 +664,6 @@ fn resolve_extension_for_context_server(
         .map(|(id, entry)| (id.clone(), entry.manifest.clone()))
 }
 
-#[cfg(not(target_os = "aros"))]
 fn extension_only_provides_context_server(manifest: &extension::ExtensionManifest) -> bool {
     manifest.context_servers.len() == 1
         && manifest.themes.is_empty()

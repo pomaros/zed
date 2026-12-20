@@ -523,6 +523,15 @@ fn wasm_engine(executor: &BackgroundExecutor) -> wasmtime::Engine {
             // Epoch interruption is a lightweight mechanism to allow the extensions to yield control
             // back to the executor at regular intervals.
             config.epoch_interruption(true);
+            // AROS has no signals-based traps: wasm memories are
+            // bounds-checked, need no 4 GiB reservation each, and grow by
+            // moving once past their reservation. The address space is
+            // shared by all tasks.
+            #[cfg(target_os = "aros")]
+            config
+                .signals_based_traps(false)
+                .memory_reservation(64 << 20)
+                .memory_reservation_for_growth(16 << 20);
 
             let engine = wasmtime::Engine::new(&config).unwrap();
 

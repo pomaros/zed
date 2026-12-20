@@ -36,7 +36,7 @@ util.workspace = true
 uuid.workspace = true
 
 # The legacy Rules Library (src/legacy_store.rs) is an LMDB database, which maps
-# its file into memory; AROS has no file mapping yet (see `mod legacy_store`).
+# its file shared; AROS maps files only privately (see `mod legacy_store`).
 [target.'cfg(not(target_os = "aros"))'.dependencies]
 heed.workspace = true
 

@@ -23,10 +23,11 @@ getrandom03 = { package = "getrandom", path = "getrandom-0.3.4" }
 getrandom02 = { package = "getrandom", path = "getrandom-0.2.17" }
 # parking_lot parks on the native condition variable instead of spinning.
 parking_lot_core = { path = "parking_lot_core-0.9.12" }
-# memmap2 reports file mapping as unsupported (AROS maps no files); ctor and
-# inventory put life-before-main constructors in `.init_array`, which the AROS
-# linker gathers and the program runs at startup; backtrace takes its no-op
-# frame walk (AROS links no unwinder).
+# memmap2 maps with posixc's mmap(): read-only file maps are private copies
+# (MAP_PRIVATE; posixc has no MAP_SHARED, so writable shared maps fail with
+# ENOTSUP); ctor and inventory put life-before-main constructors in
+# `.init_array`, which the AROS linker gathers and the program runs at
+# startup; backtrace takes its no-op frame walk (AROS links no unwinder).
 memmap2 = { path = "memmap2-0.9.10" }
 ctor = { path = "ctor-1.0.12" }
 inventory = { path = "inventory-0.3.24" }
@@ -62,6 +63,18 @@ openssl-probe = { path = "openssl-probe-0.2.1" }
 async-process = { path = "async-process-0b6d6713570a" }
 # SQLite: DOS absolute names ("HOME:Data/x") are full paths as given.
 libsqlite3-sys = { path = "libsqlite3-sys-0.30.1" }
+# The extension runtime. wasmtime runs without native signals (explicit
+# bounds checks, no guard regions, no signals-based traps) and registers no
+# unwind tables (AROS links no unwinder); its fibers carry the exec task's
+# stack bounds across every switch, since the kernel stops a task whose stack
+# pointer leaves them. target-lexicon knows the aros OS, which wasmtime's
+# build script parses. wasmtime-wasi and cap-primitives take AROS's 32-bit
+# ino_t and its open flags (no O_PATH, no O_RSYNC).
+wasmtime = { path = "wasmtime-48.0.10" }
+wasmtime-internal-fiber = { path = "wasmtime-internal-fiber-48.0.10" }
+wasmtime-wasi = { path = "wasmtime-wasi-48.0.10" }
+cap-primitives = { path = "cap-primitives-4.0.3" }
+target-lexicon = { path = "target-lexicon-0.13.5" }
 # wgpu with native EGL entry stubs and Intuition presentation, no Unix loader:
 # branch `aros-31` of the fork, the release Zed resolves plus the AROS commits.
 wgpu = { git = "https://github.com/pomaros/wgpu", rev = "2aae7ec92e24adb527b39c03238336c144bfd9ff" }

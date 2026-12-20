@@ -10,9 +10,9 @@ use strum::EnumIter;
 use uuid::Uuid;
 
 // The legacy Rules Library is an LMDB database (heed), which maps its file into
-// memory. AROS has no file mapping yet, and no Zed on AROS ever wrote such a
-// library: there the store is never found, so the rules-to-skills migration has
-// nothing to move. Remove this when AROS has mmap().
+// memory shared (MAP_SHARED). AROS maps files only privately, and no Zed on
+// AROS ever wrote such a library: there the store is never found, so the
+// rules-to-skills migration has nothing to move.
 #[cfg_attr(target_os = "aros", path = "legacy_store_absent.rs")]
 mod legacy_store;
 use legacy_store::PromptStore;

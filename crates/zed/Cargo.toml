@@ -98,6 +98,7 @@ copilot_ui.workspace = true
 crashes.workspace = true
 dap_adapters.workspace = true
 db.workspace = true
+debug_adapter_extension.workspace = true
 debugger_tools.workspace = true
 debugger_ui.workspace = true
 dev_container.workspace = true
@@ -105,6 +106,9 @@ diagnostics.workspace = true
 editor.workspace = true
 encoding_selector.workspace = true
 env_logger = { workspace = true, optional = true }
+extension.workspace = true
+extension_host.workspace = true
+extensions_ui.workspace = true
 feature_flags.workspace = true
 feedback.workspace = true
 file_finder.workspace = true
@@ -143,6 +147,7 @@ journal.workspace = true
 json_schema_store.workspace = true
 keymap_editor.workspace = true
 language.workspace = true
+language_extension.workspace = true
 language_model.workspace = true
 language_models.workspace = true
 language_onboarding.workspace = true
@@ -201,6 +206,7 @@ telemetry.workspace = true
 telemetry_events.workspace = true
 terminal_view.workspace = true
 theme.workspace = true
+theme_extension.workspace = true
 theme_selector.workspace = true
 theme_settings.workspace = true
 time.workspace = true
@@ -228,20 +234,11 @@ zlog_settings.workspace = true
 ztracing.workspace = true
 
 
-# Left out of AROS until the system has what they need:
-# - the extension stack (extension_host, extensions_ui and the language, theme
-#   and debug-adapter extension proxies): extensions run on wasmtime, which
-#   maps memory and catches traps with signals; AROS has no mmap() yet.
-# - collaboration (call, collab_ui): calls need WebRTC, livekit's C++ SDK.
+# Left out of AROS until the system has what it needs: collaboration
+# (call, collab_ui), whose calls need WebRTC, livekit's C++ SDK.
 [target.'cfg(not(target_os = "aros"))'.dependencies]
 call.workspace = true
 collab_ui.workspace = true
-debug_adapter_extension.workspace = true
-extension.workspace = true
-extension_host.workspace = true
-extensions_ui.workspace = true
-language_extension.workspace = true
-theme_extension.workspace = true
 
 # Native AROS programs must carry every RustEmbed resource even in debug
 # builds: settings and keymaps, UI assets and grammar queries.

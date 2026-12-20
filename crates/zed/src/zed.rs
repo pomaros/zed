@@ -26,7 +26,6 @@ use client::zed_urls;
 use collections::VecDeque;
 use debugger_ui::debugger_panel::DebugPanel;
 use editor::{Editor, MultiBuffer};
-#[cfg(not(target_os = "aros"))]
 use extension_host::ExtensionStore;
 use feature_flags::{FeatureFlagAppExt as _, PanicFeatureFlag};
 use fs::Fs;
@@ -90,10 +89,8 @@ use std::{
 };
 use terminal_view::terminal_panel::{self, TerminalPanel};
 use theme::ActiveTheme;
-#[cfg(not(target_os = "aros"))]
 use theme::{SystemAppearance, ThemeRegistry};
 use theme_settings::ThemeSettings;
-#[cfg(not(target_os = "aros"))]
 use theme_settings::load_user_theme;
 use ui::{Navigable, NavigableEntry, PopoverMenuHandle, TintColor, prelude::*};
 use util::markdown::MarkdownString;
@@ -2855,12 +2852,6 @@ fn open_settings_file(
 ///
 /// This fast path exists to load these themes as soon as possible so the user
 /// doesn't see the default themes while waiting on extensions to load.
-/// On AROS there are no extensions, so any theme that is not already in the
-/// registry cannot be loaded: nothing to do.
-#[cfg(target_os = "aros")]
-pub(crate) fn eager_load_active_theme_and_icon_theme(_fs: Arc<dyn Fs>, _cx: &mut App) {}
-
-#[cfg(not(target_os = "aros"))]
 pub(crate) fn eager_load_active_theme_and_icon_theme(fs: Arc<dyn Fs>, cx: &mut App) {
     let extension_store = ExtensionStore::global(cx);
     let theme_registry = ThemeRegistry::global(cx);

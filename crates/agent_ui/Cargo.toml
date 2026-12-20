@@ -52,6 +52,7 @@ db.workspace = true
 editor.workspace = true
 eval_utils = { workspace = true, optional = true }
 extension.workspace = true
+extension_host.workspace = true
 feature_flags.workspace = true
 file_icons.workspace = true
 fs.workspace = true
@@ -119,11 +120,6 @@ git_ui_core.workspace = true
 zed_actions.workspace = true
 image.workspace = true
 reqwest_client = { workspace = true, optional = true }
-
-# Extensions run on wasmtime, which maps memory and catches traps with signals;
-# AROS has no mmap() yet, so it builds no extension host and has no extensions.
-[target.'cfg(not(target_os = "aros"))'.dependencies]
-extension_host.workspace = true
 
 [dev-dependencies]
 acp_thread = { workspace = true, features = ["test-support"] }

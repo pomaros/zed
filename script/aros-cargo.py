@@ -45,6 +45,11 @@ PINS = {
     "aws-lc-sys": ["0.47.0"],
     "openssl-probe": ["0.2.1"],
     "async-process": ["2.5.0"],
+    "wasmtime": ["48.0.10"],
+    "wasmtime-internal-fiber": ["48.0.10"],
+    "wasmtime-wasi": ["48.0.10"],
+    "cap-primitives": ["4.0.3"],
+    "target-lexicon": ["0.13.5"],
 }
 
 
