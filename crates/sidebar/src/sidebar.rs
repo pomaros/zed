@@ -3206,7 +3206,7 @@ impl Sidebar {
                                             .opacity(0.6)
                                             .children(render_modifiers(
                                                 &Modifiers::secondary_key(cx),
-                                                PlatformStyle::platform(),
+                                                PlatformStyle::keys(),
                                                 None,
                                                 Some(TextSize::Default.rems(cx).into()),
                                                 false,

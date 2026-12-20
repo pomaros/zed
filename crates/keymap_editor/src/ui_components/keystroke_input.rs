@@ -376,7 +376,7 @@ impl KeystrokeInput {
                 keystroke,
                 Some(Color::Default),
                 Some(rems(0.875).into()),
-                ui::PlatformStyle::platform(),
+                ui::PlatformStyle::keys(),
                 false,
             ))
         })

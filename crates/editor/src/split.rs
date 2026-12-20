@@ -484,7 +484,7 @@ impl RenderOnce for DiffStyleControls {
                                     .text_color(Color::Muted.color(cx))
                                     .children(render_modifiers(
                                         &gpui::Modifiers::secondary_key(cx),
-                                        PlatformStyle::platform(),
+                                        PlatformStyle::keys(),
                                         None,
                                         Some(TextSize::Small.rems(cx).into()),
                                         false,

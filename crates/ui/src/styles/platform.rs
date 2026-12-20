@@ -40,4 +40,18 @@ impl PlatformStyle {
             Self::Mac
         }
     }
+
+    /// Returns the [`PlatformStyle`] in which key bindings are shown.
+    ///
+    /// The same as [`Self::platform`] except on AROS, whose windows keep the
+    /// macOS layout (system menus, no in-window controls) but whose keymap is
+    /// the Linux one: Ctrl is the primary modifier there, and the Amiga keys
+    /// (GPUI's `platform` modifier) are shown as "Amiga".
+    pub const fn keys() -> Self {
+        if cfg!(target_os = "aros") {
+            Self::Linux
+        } else {
+            Self::platform()
+        }
+    }
 }

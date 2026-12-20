@@ -2153,7 +2153,7 @@ impl Editor {
         modifiers_color: Color,
         cx: &App,
     ) -> AnyElement {
-        let is_platform_style_mac = PlatformStyle::platform() == PlatformStyle::Mac;
+        let is_platform_style_mac = PlatformStyle::keys() == PlatformStyle::Mac;
 
         h_flex()
             .px_0p5()
@@ -2166,7 +2166,7 @@ impl Editor {
             .text_size(TextSize::XSmall.rems(cx))
             .child(h_flex().children(ui::render_modifiers(
                 keystroke.modifiers(),
-                PlatformStyle::platform(),
+                PlatformStyle::keys(),
                 Some(modifiers_color),
                 Some(IconSize::XSmall.rems().into()),
                 true,
@@ -2189,7 +2189,7 @@ impl Editor {
         color: Color,
         cx: &App,
     ) -> AnyElement {
-        let is_platform_style_mac = PlatformStyle::platform() == PlatformStyle::Mac;
+        let is_platform_style_mac = PlatformStyle::keys() == PlatformStyle::Mac;
 
         if keystroke.modifiers().modified() {
             h_flex()
@@ -2201,7 +2201,7 @@ impl Editor {
                 .when(is_platform_style_mac, |parent| parent.gap_1())
                 .child(h_flex().children(ui::render_modifiers(
                     keystroke.modifiers(),
-                    PlatformStyle::platform(),
+                    PlatformStyle::keys(),
                     Some(color),
                     None,
                     false,

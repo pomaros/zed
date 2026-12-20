@@ -132,7 +132,7 @@ impl KeyBinding {
             style: KeyBindingStyle::Default,
             color: None,
             vim_mode: KeyBinding::is_vim_mode(cx),
-            platform_style: PlatformStyle::platform(),
+            platform_style: PlatformStyle::keys(),
             disabled: false,
         }
     }
@@ -144,7 +144,7 @@ impl KeyBinding {
             style: KeyBindingStyle::Default,
             color: None,
             vim_mode,
-            platform_style: PlatformStyle::platform(),
+            platform_style: PlatformStyle::keys(),
             disabled: false,
         }
     }
@@ -289,7 +289,7 @@ impl RenderOnce for KeyBinding {
                             keystroke,
                             color,
                             self.size,
-                            PlatformStyle::platform(),
+                            PlatformStyle::keys(),
                             self.vim_mode,
                             self.style,
                         ))
@@ -651,7 +651,7 @@ pub fn text_for_action(action: &dyn Action, window: &Window, cx: &App) -> Option
 }
 
 pub fn text_for_keystrokes(keystrokes: &[Keystroke], cx: &App) -> String {
-    let platform_style = PlatformStyle::platform();
+    let platform_style = PlatformStyle::keys();
     let vim_enabled = KeyBinding::is_vim_mode(cx);
     keystrokes
         .iter()
@@ -667,7 +667,7 @@ pub fn text_for_keystrokes(keystrokes: &[Keystroke], cx: &App) -> String {
 }
 
 pub fn text_for_keybinding_keystrokes(keystrokes: &[KeybindingKeystroke], cx: &App) -> String {
-    let platform_style = PlatformStyle::platform();
+    let platform_style = PlatformStyle::keys();
     let vim_enabled = KeyBinding::is_vim_mode(cx);
     keystrokes
         .iter()
@@ -683,7 +683,7 @@ pub fn text_for_keybinding_keystrokes(keystrokes: &[KeybindingKeystroke], cx: &A
 }
 
 pub fn text_for_keystroke(modifiers: &Modifiers, key: &str, cx: &App) -> String {
-    let platform_style = PlatformStyle::platform();
+    let platform_style = PlatformStyle::keys();
     keystroke_text(modifiers, key, platform_style, KeyBinding::is_vim_mode(cx))
 }
 
@@ -720,6 +720,8 @@ fn keystroke_text(
         match (platform_style, vim_mode) {
             (PlatformStyle::Mac, false) => text.push_str("Command"),
             (PlatformStyle::Mac, true) => text.push_str("cmd"),
+            (PlatformStyle::Linux, false) if cfg!(target_os = "aros") => text.push_str("Amiga"),
+            (PlatformStyle::Linux, true) if cfg!(target_os = "aros") => text.push_str("amiga"),
             (PlatformStyle::Linux, false) => text.push_str("Super"),
             (PlatformStyle::Linux, true) => text.push_str("super"),
             (PlatformStyle::Windows, false) => text.push_str("Win"),
