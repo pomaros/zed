@@ -14,8 +14,9 @@ You need:
 - an AROS Rust SDK installed by `toolchain/integrate.py` of rust-aros, over the
   `Developer` directory of an AROS build whose C library declares the POSIX
   interfaces this tree uses (posixc with `openpty`, `pthread_atfork`,
-  `lutimes`, `getauxval`, the `termios` controls, the pthread types in
-  `sys/types.h` and the byte-order conversions of `endian.h`);
+  `lutimes`, `getauxval`, the `termios` controls, `mmap` and `mprotect`, the
+  pthread types in `sys/types.h` and the byte-order conversions of
+  `endian.h`);
 - the crate store built by `crates/store.py` of the same rust-aros revision.
 
 Then, from the repository root:
@@ -47,17 +48,26 @@ and from Workbench alike. It writes its log to the log file, not to the console 
 from. Paths are AROS paths (`Work:projects/zed`), and `file://` URLs carry them
 as `file:///Work%3Aprojects/zed`.
 
+The terminal and tasks run the AmigaDOS Shell, by the bare name `Shell`
+unless `SHELL` names another: the terminal starts it with no arguments on a
+pseudo-terminal, and a task runs as `Shell -c LINE`, its words quoted the
+AmigaDOS way. Key bindings are those of Linux (`ctrl-…`), shown in that
+style; the Amiga keys are the `platform` modifier.
+
+Extensions and wasm grammars run on wasmtime without signals: wasm memory
+accesses are bounds-checked in the generated code, and a trap is a return
+to the host, not a signal.
+
 ## What AROS does not have yet
 
 These parts of Zed are left out or report themselves unavailable:
 
-- the terminal, until AROS has a pseudo-terminal device;
 - language servers, unless `ZED_AROS_LSP_ADDR` names a TCP endpoint where a
   server runs on another machine;
-- network services (sign-in, updates, extensions downloads), until sockets,
-  timers and TLS are qualified together on AROS;
-- extensions and wasm grammars (no wasm runtime), the agent, collaboration and
-  calls;
+- updates: Zed for AROS comes from the AROS distribution and does not update
+  itself;
+- collaboration and calls (no WebRTC);
+- the legacy Rules Library, an LMDB file that needs shared file mapping;
 - native file change notifications: the file watcher polls.
 
 ## Native GPU build
