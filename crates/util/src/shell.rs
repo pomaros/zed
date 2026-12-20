@@ -69,11 +69,46 @@ pub enum ShellKind {
 }
 
 /// The shell when nothing names one. AROS has no `/bin/sh`: its shell is the
-/// AROS Shell, in `C:` with the system's other commands.
+/// AmigaDOS user Shell, which is not a file in `C:`. posixc's `posix_spawnp()`
+/// runs it for the bare name `Shell` inside the spawned process, so the pid
+/// is the Shell's: `["Shell"]` on a PTY is an interactive Shell, and
+/// `["Shell", "-c", LINE]` runs LINE as an AmigaDOS command line and exits
+/// with its return code.
 #[cfg(not(target_os = "aros"))]
 const DEFAULT_SHELL: &str = "/bin/sh";
 #[cfg(target_os = "aros")]
-const DEFAULT_SHELL: &str = "C:Shell";
+const DEFAULT_SHELL: &str = "Shell";
+
+/// Whether `program` is the AmigaDOS user Shell, which posixc starts for the
+/// bare name `Shell` (any case). It takes `-c LINE` but not `-i`, and its
+/// command lines use AmigaDOS quoting and redirection; see
+/// [`ShellBuilder`](crate::shell_builder::ShellBuilder). Always false on
+/// other systems, where a program called `Shell` is not it.
+pub fn is_aros_shell(program: &str) -> bool {
+    cfg!(any(target_os = "aros", test)) && program.eq_ignore_ascii_case("shell")
+}
+
+/// Quotes `arg` for an AmigaDOS command line: in double quotes when it holds
+/// whitespace, a double quote or is empty, with `*` escaping `"`, `*` and
+/// line ends inside the quotes.
+pub fn aros_quote(arg: &str) -> Cow<'_, str> {
+    if !arg.is_empty() && !arg.chars().any(|c| c.is_whitespace() || c == '"') {
+        return Cow::Borrowed(arg);
+    }
+    let mut quoted = String::with_capacity(arg.len() + 2);
+    quoted.push('"');
+    for c in arg.chars() {
+        match c {
+            '"' => quoted.push_str("*\""),
+            '*' => quoted.push_str("**"),
+            '\n' => quoted.push_str("*N"),
+            '\x1b' => quoted.push_str("*E"),
+            c => quoted.push(c),
+        }
+    }
+    quoted.push('"');
+    Cow::Owned(quoted)
+}
 
 pub fn get_system_shell() -> String {
     if cfg!(windows) {

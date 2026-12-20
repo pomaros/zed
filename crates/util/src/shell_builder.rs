@@ -1,7 +1,27 @@
 use std::borrow::Cow;
 
 use crate::shell::get_system_shell;
-use crate::shell::{Shell, ShellKind};
+use crate::shell::{Shell, ShellKind, aros_quote, is_aros_shell};
+
+/// AROS redirection of each command line's input to `NIL:`, placed after the
+/// command name as AmigaDOS requires (`List <NIL: RAM:`).
+fn aros_redirect_stdin_to_nil(command: &str) -> String {
+    command
+        .lines()
+        .map(|line| {
+            let trimmed = line.trim_start();
+            if trimmed.is_empty() {
+                return line.to_owned();
+            }
+            let indent = &line[..line.len() - trimmed.len()];
+            match trimmed.split_once(char::is_whitespace) {
+                Some((name, rest)) => format!("{indent}{name} <NIL: {rest}"),
+                None => format!("{indent}{trimmed} <NIL:"),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
 
 /// ShellBuilder is used to turn a user-requested task into a
 /// program that can be executed by the shell.
@@ -49,6 +69,8 @@ impl ShellBuilder {
     pub fn command_label(&self, command_to_use_in_label: &str) -> String {
         if command_to_use_in_label.trim().is_empty() {
             self.program.clone()
+        } else if is_aros_shell(&self.program) {
+            format!("{} -c '{command_to_use_in_label}'", self.program)
         } else {
             match self.kind {
                 ShellKind::PowerShell | ShellKind::Pwsh => {
@@ -80,12 +102,53 @@ impl ShellBuilder {
         self
     }
 
+    /// The AmigaDOS Shell form of a task: `Shell -c LINE`, where LINE is
+    /// one AmigaDOS command line (no `-i`: the Shell knows no such option).
+    /// Words are quoted the AmigaDOS way when `quote` is set, and input is
+    /// redirected with `<NIL:` after the command name, where AmigaDOS
+    /// expects redirections.
+    fn build_aros(
+        mut self,
+        task_command: String,
+        task_args: &[String],
+        quote: bool,
+    ) -> (String, Vec<String>) {
+        let mut line = if quote && !task_args.is_empty() {
+            aros_quote(&task_command).into_owned()
+        } else {
+            task_command
+        };
+        for arg in task_args {
+            let arg = if self.substitute_variables {
+                Cow::Owned(self.kind.to_shell_variable(arg))
+            } else {
+                Cow::Borrowed(arg.as_str())
+            };
+            line.push(' ');
+            if quote {
+                line.push_str(&aros_quote(&arg));
+            } else {
+                line.push_str(&arg);
+            }
+        }
+        if self.redirect_stdin {
+            line = aros_redirect_stdin_to_nil(&line);
+        }
+        self.args.extend(["-c".to_owned(), line]);
+        (self.program, self.args)
+    }
+
     /// Returns the program and arguments to run this task in a shell.
     pub fn build(
         mut self,
         task_command: Option<String>,
         task_args: &[String],
     ) -> (String, Vec<String>) {
+        if is_aros_shell(&self.program)
+            && let Some(task_command) = task_command
+        {
+            return self.build_aros(task_command, task_args, true);
+        }
         if let Some(task_command) = task_command {
             let task_command = if !task_args.is_empty() {
                 match self.kind.try_quote_prefix_aware(&task_command) {
@@ -155,6 +218,11 @@ impl ShellBuilder {
         task_command: Option<String>,
         task_args: &[String],
     ) -> (String, Vec<String>) {
+        if is_aros_shell(&self.program)
+            && let Some(task_command) = task_command
+        {
+            return self.build_aros(task_command, task_args, false);
+        }
         if let Some(task_command) = task_command {
             let mut combined_command = task_args.iter().fold(task_command, |mut command, arg| {
                 command.push(' ');
@@ -219,7 +287,11 @@ impl ShellBuilder {
     ) -> std::process::Command {
         #[cfg(windows)]
         let kind = self.kind;
-        if task_args.is_empty() {
+        // A lone program name is quoted the AmigaDOS way for the AmigaDOS
+        // Shell: POSIX quoting would put single quotes in its command line.
+        if task_args.is_empty() && is_aros_shell(&self.program) {
+            task_command = task_command.map(|cmd| aros_quote(&cmd).into_owned());
+        } else if task_args.is_empty() {
             task_command = task_command
                 .as_ref()
                 .map(|cmd| self.kind.try_quote_prefix_aware(&cmd).map(Cow::into_owned))
@@ -254,6 +326,48 @@ impl ShellBuilder {
 #[cfg(test)]
 mod test {
     use super::*;
+
+    #[test]
+    fn aros_shell_task_forms() {
+        let shell = Shell::Program("Shell".to_owned());
+        let (program, args) = ShellBuilder::new(&shell, false)
+            .build(Some("List".into()), &["RAM:My Dir".to_string(), "$HOME".to_string()]);
+        assert_eq!(program, "Shell");
+        assert_eq!(args, vec!["-c", "List \"RAM:My Dir\" $HOME"]);
+
+        let (_, args) = ShellBuilder::new(&shell, false)
+            .build_no_quote(Some("Echo".into()), &["a b".to_string()]);
+        assert_eq!(args, vec!["-c", "Echo a b"]);
+
+        let (_, args) = ShellBuilder::new(&shell, false)
+            .non_interactive()
+            .redirect_stdin_to_dev_null()
+            .build(Some("Echo".into()), &["hello".to_string()]);
+        assert_eq!(args, vec!["-c", "Echo <NIL: hello"]);
+
+        let (_, args) = ShellBuilder::new(&shell, false)
+            .redirect_stdin_to_dev_null()
+            .build(Some("Version".into()), &[]);
+        assert_eq!(args, vec!["-c", "Version <NIL:"]);
+
+        let command = ShellBuilder::new(&shell, false)
+            .build_std_command(Some("Work:My Tools/agent".into()), &[]);
+        assert_eq!(command.get_program(), "Shell");
+        assert_eq!(
+            command.get_args().collect::<Vec<_>>(),
+            vec!["-c", "\"Work:My Tools/agent\""]
+        );
+
+        assert_eq!(
+            ShellBuilder::new(&shell, false).command_label("List RAM:"),
+            "Shell -c 'List RAM:'"
+        );
+        assert_eq!(crate::shell::aros_quote("a\"b*"), "\"a*\"b**\"");
+        assert_eq!(crate::shell::aros_quote(""), "\"\"");
+        assert!(crate::shell::is_aros_shell("shell"));
+        assert!(!crate::shell::is_aros_shell("C:Shell"));
+        assert!(!crate::shell::is_aros_shell("/bin/sh"));
+    }
 
     #[test]
     fn test_nu_shell_variable_substitution() {
