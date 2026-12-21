@@ -1,4 +1,6 @@
 mod app_menus;
+#[cfg(target_os = "aros")]
+pub(crate) mod aros_only_instance;
 pub mod edit_prediction_registry;
 #[cfg(target_os = "macos")]
 pub(crate) mod mac_only_instance;

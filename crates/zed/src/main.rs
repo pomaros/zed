@@ -417,10 +417,10 @@ fn main() {
             ensure_only_instance() != IsOnlyInstance::Yes
         }
 
-        // AROS has no cross-process instance handshake; always the only one.
         #[cfg(target_os = "aros")]
         {
-            false
+            let urls = args.paths_or_urls.iter().map(|arg| forward_url_arg(arg)).collect();
+            crate::zed::aros_only_instance::handle_single_instance(open_listener.clone(), urls)
         }
     };
     if failed_single_instance_check {
@@ -2316,6 +2316,27 @@ impl ToString for IdType {
 #[cfg(target_os = "aros")]
 fn native_path_url(path: &Path) -> Option<String> {
     url::Url::from_file_path(path).ok().map(String::from)
+}
+
+/// An argument for the Zed that already runs, before this one has an App:
+/// paths become absolute (that Zed has its own current directory), anything
+/// with a scheme goes as given and is parsed there.
+#[cfg(target_os = "aros")]
+fn forward_url_arg(arg: &str) -> String {
+    if arg.contains("://") {
+        return arg.into();
+    }
+    if let Some(uri) = std::fs::canonicalize(Path::new(arg))
+        .ok()
+        .and_then(|path| native_path_url(&path))
+    {
+        return uri;
+    }
+    // A file still to be created, or a path with :line:column.
+    let path = std::env::current_dir()
+        .map(|dir| dir.join(arg))
+        .unwrap_or_else(|_| arg.into());
+    format!("zed://file{}", urlencoding::encode(&path.to_string_lossy()))
 }
 
 fn parse_url_arg(arg: &str, cx: &App) -> String {
