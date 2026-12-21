@@ -1,0 +1,16 @@
+[package]
+name = "lsp-relay"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Run a language server on another machine: stdio of this process over TCP to lsp-host.py"
+
+[dependencies]
+
+[profile.release]
+opt-level = "s"
+strip = "debuginfo"
+
+# Not a member of the Zed workspace.
+[workspace]

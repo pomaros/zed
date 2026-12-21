@@ -219,6 +219,68 @@ static STARTUP_TIME: OnceLock<Instant> = OnceLock::new();
 unsafe extern "C" {
     fn zed_aros_check_stack() -> i32;
     fn zed_aros_prepare_process();
+    fn zed_aros_command_path(buffer: *mut std::ffi::c_char, size: std::ffi::c_ulong) -> std::ffi::c_long;
+}
+
+/// Gives the process a PATH variable in AROS form, entries separated by ';'.
+/// Zed looks programs up itself in the PATH of its environment (language
+/// servers, `which`). A PATH set with SetEnv is kept first. One inherited
+/// from a POSIX parent such as sshd is in Unix form ("/PomAROS/C:/PomAROS/S",
+/// what posixc derives from that parent's command path), and its entries are
+/// converted to DOS names. The Shell's command path then C: follow, the order
+/// posix_spawnp() searches.
+#[cfg(target_os = "aros")]
+fn aros_set_path() {
+    use std::os::unix::ffi::{OsStrExt, OsStringExt};
+
+    let mut entries: Vec<Vec<u8>> = Vec::new();
+    let mut add = |entry: Vec<u8>| {
+        if !entry.is_empty() && !entries.iter().any(|known| known.eq_ignore_ascii_case(&entry)) {
+            entries.push(entry);
+        }
+    };
+    if let Some(path) = std::env::var_os("PATH") {
+        let path = path.as_bytes();
+        if path.first() == Some(&b'/') {
+            for entry in path.split(|&byte| byte == b':') {
+                add(unix_path_to_dos(entry));
+            }
+        } else {
+            for entry in path.split(|&byte| byte == b';') {
+                add(entry.to_vec());
+            }
+        }
+    }
+    let mut buffer = vec![0u8; 8192];
+    let length = unsafe { zed_aros_command_path(buffer.as_mut_ptr().cast(), buffer.len() as _) };
+    if length > 0 {
+        buffer.truncate(length as usize);
+        for entry in buffer.split(|&byte| byte == b';') {
+            add(entry.to_vec());
+        }
+    }
+    if !entries.is_empty() {
+        // DOS names are bytes (Latin-1), not UTF-8.
+        let path = std::ffi::OsString::from_vec(entries.join(&b';'));
+        // SAFETY: called first thing in main, before any other thread starts.
+        unsafe { std::env::set_var("PATH", path) };
+    }
+}
+
+/// "/Volume/dir" names "Volume:dir"; "/Volume" names "Volume:".
+#[cfg(target_os = "aros")]
+fn unix_path_to_dos(entry: &[u8]) -> Vec<u8> {
+    let Some(rest) = entry.strip_prefix(b"/") else {
+        return entry.to_vec();
+    };
+    let rest = rest.strip_suffix(b"/").unwrap_or(rest);
+    if rest.is_empty() {
+        return Vec::new();
+    }
+    match rest.iter().position(|&byte| byte == b'/') {
+        Some(slash) => [&rest[..slash], b":", &rest[slash + 1..]].concat(),
+        None => [rest, b":"].concat(),
+    }
 }
 
 fn main() {
@@ -230,6 +292,8 @@ fn main() {
         }
         zed_aros_prepare_process();
     }
+    #[cfg(target_os = "aros")]
+    aros_set_path();
     #[cfg(target_os = "aros")]
     crashes::force_backtrace();
     STARTUP_TIME.get_or_init(|| Instant::now());
