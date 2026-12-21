@@ -32,7 +32,12 @@ type ProjectRegistry = Rc<RefCell<Vec<WeakEntity<Project>>>>;
 pub fn init(client: Arc<Client>, workspace_store: Entity<WorkspaceStore>, cx: &mut App) {
     hang_detection::start(client.clone(), cx);
     let projects = ProjectRegistry::default();
+    // AROS keeps no per-process memory accounting (every task allocates from
+    // the one system pool), so there is no resident size to follow.
+    #[cfg(not(target_os = "aros"))]
     start_memory_usage_logging(workspace_store, projects.clone(), cx);
+    #[cfg(target_os = "aros")]
+    let _ = workspace_store;
 
     cx.on_flags_ready({
         let client = client.clone();
@@ -105,6 +110,7 @@ const MEMORY_USAGE_MINIMUM_LOGGED_DELTA: u64 = 64 * 1024 * 1024;
 /// Logs on a fixed heartbeat, and additionally whenever resident memory changed
 /// significantly since the last logged value, so that bursts of growth are timestamped
 /// against the surrounding log entries.
+#[cfg_attr(target_os = "aros", allow(dead_code))]
 fn start_memory_usage_logging(
     workspace_store: Entity<WorkspaceStore>,
     projects: ProjectRegistry,
@@ -167,6 +173,7 @@ fn start_memory_usage_logging(
     .detach();
 }
 
+#[cfg_attr(target_os = "aros", allow(dead_code))]
 fn log_worktree_diagnostics(
     workspace_store: &Entity<WorkspaceStore>,
     projects: &ProjectRegistry,

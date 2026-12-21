@@ -16,8 +16,40 @@ pub struct Connection {
 }
 unsafe impl Send for Connection {}
 
+/// SQLite reports an I/O failure to its caller as a bare code ("disk I/O
+/// error", 2570); the failing call, the file and errno only reach its error
+/// log. On AROS that log goes to Zed's log, so a failure says where it
+/// happened. It must be installed before SQLite initialises, at the first
+/// open.
+#[cfg(target_os = "aros")]
+fn install_sqlite_log() {
+    unsafe extern "C" fn log_message(
+        _: *mut std::ffi::c_void,
+        code: std::ffi::c_int,
+        message: *const std::ffi::c_char,
+    ) {
+        let message = unsafe { CStr::from_ptr(message) }.to_string_lossy();
+        // Primary codes for SQLITE_NOTICE (27) and SQLITE_WARNING (28).
+        match code & 0xff {
+            27 | 28 => log::info!("sqlite ({code}): {message}"),
+            _ => log::warn!("sqlite ({code}): {message}"),
+        }
+    }
+    static INSTALL: std::sync::Once = std::sync::Once::new();
+    INSTALL.call_once(|| unsafe {
+        let callback: unsafe extern "C" fn(
+            *mut std::ffi::c_void,
+            std::ffi::c_int,
+            *const std::ffi::c_char,
+        ) = log_message;
+        sqlite3_config(SQLITE_CONFIG_LOG, callback, ptr::null_mut::<std::ffi::c_void>());
+    });
+}
+
 impl Connection {
     fn open_with_flags(uri: &str, persistent: bool, flags: i32) -> Result<Self> {
+        #[cfg(target_os = "aros")]
+        install_sqlite_log();
         let mut connection = Self {
             sqlite3: ptr::null_mut(),
             persistent,
