@@ -217,6 +217,7 @@ unsafe extern "C" {
     fn zed_aros_check_stack() -> i32;
     fn zed_aros_prepare_process();
     fn zed_aros_command_path(buffer: *mut std::ffi::c_char, size: std::ffi::c_ulong) -> std::ffi::c_long;
+    fn zed_aros_program_bin(buffer: *mut std::ffi::c_char, size: std::ffi::c_ulong) -> std::ffi::c_long;
 }
 
 /// Gives the process a PATH variable in AROS form, entries separated by ';'.
@@ -225,7 +226,8 @@ unsafe extern "C" {
 /// from a POSIX parent such as sshd is in Unix form ("/PomAROS/C:/PomAROS/S",
 /// what posixc derives from that parent's command path), and its entries are
 /// converted to DOS names. The Shell's command path then C: follow, the order
-/// posix_spawnp() searches.
+/// posix_spawnp() searches. The program's own `bin` drawer comes last: a tool
+/// the user installed wins over the one the package brings.
 #[cfg(target_os = "aros")]
 fn aros_set_path() {
     use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -255,6 +257,12 @@ fn aros_set_path() {
         for entry in buffer.split(|&byte| byte == b';') {
             add(entry.to_vec());
         }
+    }
+    let mut buffer = vec![0u8; 1024];
+    let length = unsafe { zed_aros_program_bin(buffer.as_mut_ptr().cast(), buffer.len() as _) };
+    if length > 0 {
+        buffer.truncate(length as usize);
+        add(buffer);
     }
     if !entries.is_empty() {
         // DOS names are bytes (Latin-1), not UTF-8.

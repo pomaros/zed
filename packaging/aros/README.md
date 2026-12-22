@@ -39,13 +39,13 @@ backend `crates/gpui_aros`: branch `aros` of pomaros/gpui, pinned by commit in
 `aros-patches.toml`. wgpu is replaced the same way by branch `aros-31` of
 [pomaros/wgpu](https://github.com/pomaros/wgpu). To change the backend, commit
 in the fork, push, and move the revision in `aros-patches.toml`. When Zed
-moves its GPUI revision, rebase the fork's branch onto it first.
+moves its GPUI revision, merge that revision into the fork's branch first.
 
 ## Running
 
-Zed needs a large stack and asks the C start-up for a 16 MB one, from a shell
-and from Workbench alike. It writes its log to the log file, not to the console it was started
-from. Paths are AROS paths (`Work:projects/zed`), and `file://` URLs carry them
+Zed starts from a shell and from its icon. It needs a large stack and asks the
+C start-up for a 16 MB one in both cases. It writes its log to the log file and
+opens no console window. Paths are AROS paths (`Work:projects/zed`), and `file://` URLs carry them
 as `file:///Work%3Aprojects/zed`.
 
 The terminal and tasks run the AmigaDOS Shell, by the bare name `Shell`
@@ -53,6 +53,11 @@ unless `SHELL` names another: the terminal starts it with no arguments on a
 pseudo-terminal, and a task runs as `Shell -c LINE`, its words quoted the
 AmigaDOS way. Key bindings are those of Linux (`ctrl-…`), shown in that
 style; the Amiga keys are the `platform` modifier.
+
+Programs such as git and language servers are looked up in `PATH`, then in the
+Shell's command path (`C:Path`; started from the desktop, the Workbench's, which
+`C:LoadWB NEWPATH` sets), in `C:`, and last in the `bin` drawer next to the Zed
+program, where a package puts the language servers it brings along.
 
 Extensions and wasm grammars run on wasmtime without signals: wasm memory
 accesses are bounds-checked in the generated code, and a trap is a return
@@ -62,13 +67,16 @@ to the host, not a signal.
 
 These parts of Zed are left out or report themselves unavailable:
 
-- language servers, unless `ZED_AROS_LSP_ADDR` names a TCP endpoint where a
-  server runs on another machine;
+- the download of language servers: there are no AROS builds to fetch. An
+  installed one is found as described above (rust-analyzer runs natively).
+  [`lsp-relay`](lsp-relay), installed under a server's name, runs that server on
+  another machine, whose side is [`lsp-host.py`](lsp-host.py);
 - updates: Zed for AROS comes from the AROS distribution and does not update
   itself;
 - collaboration and calls (no WebRTC);
 - the legacy Rules Library, an LMDB file that needs shared file mapping;
-- native file change notifications: the file watcher polls.
+- file change notifications on file systems that do not report changes: there
+  the file watcher polls.
 
 ## Native GPU build
 
