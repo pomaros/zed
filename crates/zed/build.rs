@@ -111,7 +111,8 @@ fn main() {
 
         #[cfg(windows)]
         {
-            windows_resources::compile(false).expect("failed to compile Windows resources");
+            windows_resources::compile(windows_resources::Target::Zed)
+                .expect("failed to compile Windows resources");
         }
     }
 
