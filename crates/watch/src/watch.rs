@@ -119,7 +119,12 @@ impl<T> Drop for Sender<T> {
     fn drop(&mut self) {
         let mut state = self.state.write();
         state.closed = true;
-        for (_, waker) in mem::take(&mut state.wakers) {
+        let wakers = mem::take(&mut state.wakers);
+        // As in send(): a wake may run or destroy a task that holds a
+        // receiver of this channel, whose drop takes the lock again.
+        drop(state);
+
+        for (_, waker) in wakers {
             waker.wake();
         }
     }
@@ -227,6 +232,32 @@ mod tests {
         pin::pin,
         sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst},
     };
+
+    /// A wake may destroy a task that holds a receiver, whose drop takes the
+    /// channel's lock: dropping the sender must not hold it meanwhile.
+    #[test]
+    fn test_sender_drop_wakes_without_the_lock() {
+        struct Probe(Arc<RwLock<State<i32>>>, AtomicUsize);
+        impl std::task::Wake for Probe {
+            fn wake(self: Arc<Self>) {
+                let free = self.0.try_write().is_some();
+                self.1.fetch_add(if free { 1 } else { 100 }, SeqCst);
+            }
+        }
+
+        let (sender, mut receiver) = channel(0);
+        let probe = Arc::new(Probe(receiver.state.clone(), AtomicUsize::new(0)));
+        let waker = Waker::from(probe.clone());
+        let mut changed = pin!(receiver.changed());
+        assert!(
+            changed
+                .as_mut()
+                .poll(&mut Context::from_waker(&waker))
+                .is_pending()
+        );
+        drop(sender);
+        assert_eq!(probe.1.load(SeqCst), 1);
+    }
 
     #[gpui::test]
     async fn test_basic_watch() {
