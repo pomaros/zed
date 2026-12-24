@@ -314,6 +314,14 @@ fn main() {
     #[cfg(all(unix, not(target_os = "aros")))]
     util::prevent_root_execution();
 
+    // git starts Zed itself to ask for a password, with only the prompt as
+    // argument: AROS has no script it could start instead.
+    #[cfg(target_os = "aros")]
+    if let Ok(socket) = std::env::var("ZED_ASKPASS_SOCKET") {
+        askpass::main_from_args(&socket, std::env::args().skip(1));
+        return;
+    }
+
     let args = Args::parse();
 
     // `zed --askpass` Makes zed operate in nc/netcat mode for use with askpass

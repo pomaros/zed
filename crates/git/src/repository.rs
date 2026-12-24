@@ -4047,7 +4047,7 @@ impl GitBinary {
                 .env("GIT_CONFIG_VALUE_0", gpg_wrapper);
         }
 
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "windows", target_os = "aros"))]
         command.env("ZED_ASKPASS_SOCKET", ask_pass.socket_path());
         let git_process = command.spawn()?;
 

@@ -2,9 +2,10 @@ mod encrypted_password;
 
 pub use encrypted_password::{EncryptedPassword, IKnowWhatIAmDoingAndIHaveReadTheDocs};
 
+#[cfg(not(target_os = "aros"))]
 use net::async_net::UnixListener;
 use smol::lock::Mutex;
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "aros")))]
 use util::fs::make_file_executable;
 
 use std::ffi::OsStr;
@@ -20,11 +21,11 @@ use futures::{
     select_biased,
 };
 use gpui::{AsyncApp, BackgroundExecutor, Task};
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "aros")))]
 use smol::fs;
 use util::{ResultExt as _, debug_panic, maybe};
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "aros")))]
 use util::{paths::PathExt, shell::ShellKind};
 
 /// Path to the program used for askpass
@@ -115,10 +116,10 @@ pub struct AskPassSession {
     executor: BackgroundExecutor,
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "aros")))]
 const ASKPASS_SCRIPT_NAME: &str = "askpass.sh";
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "aros")))]
 const GPG_WRAPPER_SCRIPT_NAME: &str = "gpg-wrapper.sh";
 
 impl AskPassSession {
@@ -232,19 +233,19 @@ impl AskPassSession {
     /// Path to a script suitable for git's `gpg.program`, routing GnuPG
     /// passphrase prompts through Zed's askpass UI. `None` if unavailable.
     pub fn gpg_wrapper_path(&self) -> Option<&std::path::Path> {
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(not(any(target_os = "windows", target_os = "aros")))]
         return self.askpass_task.gpg_wrapper_path();
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "windows", target_os = "aros"))]
         return None;
     }
 
     /// Returns the socket path to set as ZED_ASKPASS_SOCKET.
     ///
-    /// On Windows, SSH_ASKPASS points directly to cli.exe. SSH passes only
+    /// On Windows and AROS, SSH_ASKPASS points directly to cli.exe. SSH passes only
     /// the prompt string as argv[1] with no mechanism for extra arguments,
     /// so the socket path is communicated via this environment variable instead.
     /// cli.exe must check ZED_ASKPASS_SOCKET before clap parses args.
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "aros"))]
     pub fn socket_path(&self) -> impl AsRef<OsStr> {
         self.askpass_task.socket_path()
     }
@@ -255,11 +256,11 @@ pub struct PasswordProxy {
     /// On Unix: path to the generated .sh askpass script (set as SSH_ASKPASS).
     /// On Windows: path to cli.exe (set as SSH_ASKPASS directly — no script needed).
     askpass_script_path: std::path::PathBuf,
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(not(any(target_os = "windows", target_os = "aros")))]
     gpg_wrapper_script_path: Option<std::path::PathBuf>,
     /// On Windows only: path to the Unix socket, passed as ZED_ASKPASS_SOCKET
     /// so cli.exe can find it without --askpass argument parsing.
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "aros"))]
     askpass_socket_path: std::path::PathBuf,
 }
 
@@ -282,19 +283,32 @@ impl PasswordProxy {
 
         // Unix: SSH_ASKPASS = path to generated .sh script in temp dir.
         // Windows: SSH_ASKPASS = path to cli.exe directly. No script is written.
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(not(any(target_os = "windows", target_os = "aros")))]
         let askpass_script_path = temp_dir.path().join(ASKPASS_SCRIPT_NAME);
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "windows", target_os = "aros"))]
         let askpass_script_path = askpass_program.to_path_buf();
 
+        #[cfg(not(target_os = "aros"))]
         let askpass_socket_path = askpass_socket.clone();
+        // AROS has no Unix sockets: a port of the loopback interface, and a
+        // secret that a program must know to be asked anything.
+        #[cfg(target_os = "aros")]
+        let (listener, secret, askpass_socket_path) = {
+            drop(askpass_socket);
+            let listener = smol::net::TcpListener::bind("127.0.0.1:0")
+                .await
+                .context("creating askpass port")?;
+            let secret = uuid::Uuid::new_v4().simple().to_string();
+            let address = format!("{}/{secret}", listener.local_addr()?.port());
+            (listener, secret, std::path::PathBuf::from(address))
+        };
 
         // Create a gpg wrapper script that routes GnuPG passphrase prompts through
         // the same socket (and thus through Zed's askpass UI). This only works on
         // Unix where we control the pinentry via loopback mode. We compute the path
         // before the socket task takes ownership of `temp_dir`, and write the file
         // afterwards.
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(not(any(target_os = "windows", target_os = "aros")))]
         let (gpg_wrapper_script_path, gpg_wrapper_script) =
             match generate_gpg_wrapper_script(askpass_program, &askpass_socket_path) {
                 Ok(Some(script)) => (
@@ -310,12 +324,25 @@ impl PasswordProxy {
 
         let _task = executor.spawn(async move {
             maybe!(async move {
+                #[cfg(not(target_os = "aros"))]
                 let listener =
                     UnixListener::bind(&askpass_socket).context("creating askpass socket")?;
 
                 while let Ok((mut stream, _)) = listener.accept().await {
                     let mut buffer = Vec::new();
                     let mut reader = BufReader::new(&mut stream);
+                    #[cfg(target_os = "aros")]
+                    {
+                        let mut presented = Vec::new();
+                        let read = (&mut reader)
+                            .take(secret.len() as u64 + 1)
+                            .read_until(b'\0', &mut presented)
+                            .await;
+                        if read.is_err() || presented.strip_suffix(b"\0") != Some(secret.as_bytes())
+                        {
+                            continue;
+                        }
+                    }
                     if reader.read_until(b'\0', &mut buffer).await.is_err() {
                         buffer.clear();
                     }
@@ -348,7 +375,7 @@ impl PasswordProxy {
 
         // Unix only: write the shell script and mark it executable.
         // On Windows cli.exe is invoked directly, so no script is needed.
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(not(any(target_os = "windows", target_os = "aros")))]
         {
             let askpass_script = generate_askpass_script(askpass_program, &askpass_socket_path)?;
             fs::write(&askpass_script_path, askpass_script)
@@ -362,7 +389,7 @@ impl PasswordProxy {
         }
 
         // Write the gpg wrapper script (computed above) and mark it executable.
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(not(any(target_os = "windows", target_os = "aros")))]
         let gpg_wrapper_script_path =
             if let Some((path, script)) = gpg_wrapper_script_path.zip(gpg_wrapper_script) {
                 match async {
@@ -389,9 +416,9 @@ impl PasswordProxy {
         Ok(Self {
             _task,
             askpass_script_path,
-            #[cfg(not(target_os = "windows"))]
+            #[cfg(not(any(target_os = "windows", target_os = "aros")))]
             gpg_wrapper_script_path,
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "aros"))]
             askpass_socket_path,
         })
     }
@@ -400,12 +427,12 @@ impl PasswordProxy {
         &self.askpass_script_path
     }
 
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "aros"))]
     pub fn socket_path(&self) -> impl AsRef<OsStr> {
         &self.askpass_socket_path
     }
 
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(not(any(target_os = "windows", target_os = "aros")))]
     pub fn gpg_wrapper_path(&self) -> Option<&std::path::Path> {
         self.gpg_wrapper_script_path.as_deref()
     }
@@ -432,11 +459,26 @@ pub fn main_from_args(socket: &str, args: impl IntoIterator<Item = String>) {
 }
 
 fn connect_and_write_prompt(socket: &str, mut buffer: Vec<u8>) {
+    #[cfg(not(target_os = "aros"))]
     use net::UnixStream;
     use std::io::{self, Read, Write};
     use std::process::exit;
 
-    let mut stream = match UnixStream::connect(socket) {
+    #[cfg(target_os = "aros")]
+    let connected = socket
+        .split_once('/')
+        .and_then(|(port, secret)| Some((port.parse::<u16>().ok()?, secret)))
+        .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))
+        .and_then(|(port, secret)| {
+            let mut stream = std::net::TcpStream::connect(("127.0.0.1", port))?;
+            stream.write_all(secret.as_bytes())?;
+            stream.write_all(b"\0")?;
+            Ok(stream)
+        });
+    #[cfg(not(target_os = "aros"))]
+    let connected = UnixStream::connect(socket);
+
+    let mut stream = match connected {
         Ok(stream) => stream,
         Err(err) => {
             eprintln!("Error connecting to socket {}: {}", socket, err);
@@ -477,7 +519,7 @@ pub fn set_askpass_program(path: std::path::PathBuf) {
 
 /// Generates the Unix shell askpass script.
 /// Not used on Windows — cli.exe is invoked directly as SSH_ASKPASS.
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "aros")))]
 fn generate_askpass_script(
     askpass_program: &std::path::Path,
     askpass_socket: &std::path::Path,
@@ -502,7 +544,7 @@ fn generate_askpass_script(
 }
 
 #[inline]
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "aros")))]
 fn generate_gpg_wrapper_script(
     askpass_program: &std::path::Path,
     askpass_socket: &std::path::Path,
@@ -611,7 +653,7 @@ printf '%s\n' "$passphrase" |
 
 /// Finds the real `gpg` (or `gpg2`) executable on `PATH`.
 #[inline]
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "aros")))]
 fn find_gpg_program() -> Option<std::path::PathBuf> {
     ["gpg", "gpg2"]
         .into_iter()

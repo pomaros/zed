@@ -26,6 +26,9 @@ zeroize.workspace = true
 [target.'cfg(not(target_os = "windows"))'.dependencies]
 which.workspace = true
 
+[target.'cfg(target_os = "aros")'.dependencies]
+uuid.workspace = true
+
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { workspace = true, features = ["Win32_Security_Cryptography"] }
 
