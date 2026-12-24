@@ -144,7 +144,7 @@ def main():
               "CFLAGS_aarch64_unknown_aros = " + json.dumps(
                   "--target=aarch64-unknown-aros --sysroot=" + str(sdk) +
                   " -fno-pic -mcmodel=large -D_GNU_SOURCE -DHAVE_ENDIAN_H -Dasm=__asm__"
-                  " -DSQLITE_OMIT_WAL=1 -DSQLITE_MAX_MMAP_SIZE=0 -DSQLITE_OMIT_LOAD_EXTENSION=1"
+                  " -DSQLITE_MAX_MMAP_SIZE=0 -DSQLITE_OMIT_LOAD_EXTENSION=1"
                   " -DOPENSSL_NO_SOCK"
                   " -O2 -Wno-pointer-sign")]
     generated = repo / "target/aros"
