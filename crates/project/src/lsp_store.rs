@@ -730,6 +730,12 @@ impl LocalLspStore {
                         Some(server)
                     }
 
+                    Err(err) if err.is::<language::NoPublishedLanguageServer>() => {
+                        delegate.update_status(adapter.name(), BinaryStatus::None);
+                        log::info!("language server {server_name:?}: {err}");
+                        None
+                    }
+
                     Err(err) => {
                         let log = stderr_capture.lock().take().unwrap_or_default();
                         delegate.update_status(

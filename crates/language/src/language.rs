@@ -789,6 +789,19 @@ pub trait DynLspInstaller {
     ) -> LanguageServerBinaryLocations;
 }
 
+/// The server is not installed and has no build for this system to download.
+/// That is a missing option, not a failure to report to the user.
+#[derive(Debug)]
+pub struct NoPublishedLanguageServer;
+
+impl std::fmt::Display for NoPublishedLanguageServer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("not installed, and no build is published for this system")
+    }
+}
+
+impl std::error::Error for NoPublishedLanguageServer {}
+
 #[async_trait(?Send)]
 impl<LI, BinaryVersion> DynLspInstaller for LI
 where
@@ -891,6 +904,15 @@ where
                 .context(
                     "did not find existing language server binary, falling back to downloading",
                 );
+            // Nobody publishes language servers for AROS and Node does not run
+            // there: only what the user installed can be started.
+            if cfg!(target_os = "aros") {
+                return (
+                    last_downloaded_binary.map_err(|_| NoPublishedLanguageServer.into()),
+                    None,
+                );
+            }
+
             let download_binary = async move {
                 let mut binary = self
                     .try_fetch_server_binary(
