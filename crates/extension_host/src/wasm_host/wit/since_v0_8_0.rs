@@ -1153,6 +1153,11 @@ impl platform::Host for WasmState {
                 "macos" => platform::Os::Mac,
                 "linux" => platform::Os::Linux,
                 "windows" => platform::Os::Windows,
+                // The extension API has no value for AROS. Extensions ask for the platform
+                // before they look for their language server on the PATH, and an error here is
+                // a trap that disables them for the session. A Linux binary that one of them
+                // downloads is refused when it is started.
+                _ if cfg!(target_os = "aros") => platform::Os::Linux,
                 _ => return Err(wasmtime::Error::msg("unsupported os")),
             },
             match env::consts::ARCH {
