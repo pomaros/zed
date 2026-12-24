@@ -20,6 +20,8 @@ use futures::{
     AsyncBufReadExt as _, AsyncWriteExt as _, FutureExt as _, SinkExt, StreamExt, io::BufReader,
     select_biased,
 };
+#[cfg(target_os = "aros")]
+use futures::AsyncReadExt as _;
 use gpui::{AsyncApp, BackgroundExecutor, Task};
 #[cfg(not(any(target_os = "windows", target_os = "aros")))]
 use smol::fs;
