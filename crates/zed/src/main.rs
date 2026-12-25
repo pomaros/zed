@@ -226,8 +226,9 @@ unsafe extern "C" {
 /// from a POSIX parent such as sshd is in Unix form ("/PomAROS/C:/PomAROS/S",
 /// what posixc derives from that parent's command path), and its entries are
 /// converted to DOS names. The Shell's command path then C: follow, the order
-/// posix_spawnp() searches. The program's own `bin` drawer comes last: a tool
-/// the user installed wins over the one the package brings.
+/// posix_spawnp() searches. The `bin` drawers of the Rust package, when it is
+/// installed beside Zed, and of the program itself come last: a tool the user
+/// installed wins over the one a package brings.
 #[cfg(target_os = "aros")]
 fn aros_set_path() {
     use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -262,6 +263,25 @@ fn aros_set_path() {
     let length = unsafe { zed_aros_program_bin(buffer.as_mut_ptr().cast(), buffer.len() as _) };
     if length > 0 {
         buffer.truncate(length as usize);
+        // The Rust package, installed beside this one: ".../zed/Zed/bin" and
+        // ".../rust/Rust/bin".
+        let mut parts = buffer.rsplitn(4, |&byte| byte == b'/');
+        if let (Some(_bin), Some(_drawer), Some(package)) =
+            (parts.next(), parts.next(), parts.next())
+        {
+            let rust = match (parts.next(), package.iter().position(|&byte| byte == b':')) {
+                (Some(root), _) => Some([root, b"/rust/Rust/bin"].concat()),
+                (None, Some(colon)) => Some([&package[..=colon], b"rust/Rust/bin"].concat()),
+                (None, None) => None,
+            };
+            if let Some(rust) = rust
+                && std::path::Path::new(std::ffi::OsStr::from_bytes(&rust))
+                    .join("cargo")
+                    .is_file()
+            {
+                add(rust);
+            }
+        }
         add(buffer);
     }
     if !entries.is_empty() {
